@@ -1,0 +1,80 @@
+name: Windows app
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Rules and storage on Windows
+        run: npm test
+      - name: Set up a printer queue that ends in a local listener
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-Service Spooler
+          Add-PrinterDriver -Name 'Generic / Text Only'
+          Add-PrinterPort -Name 'COUNTER9100' -PrinterHostAddress '127.0.0.1' -PortNumber 9100
+          Add-Printer -Name 'Counter Test' -DriverName 'Generic / Text Only' -PortName 'COUNTER9100'
+          Get-Printer -Name 'Counter Test' | Format-List Name, DriverName, PortName, PrinterStatus
+      - name: Print through the real Windows spooler
+        run: npx vitest run --config vitest.windows.config.ts
+      - name: Build the installer
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install it and start the installed app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem dist/Tez-Counter-Setup-*.exe | Select-Object -First 1
+          $install = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "The installer ended with $($install.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Tez Counter.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'The installed app was not found' }
+          $result = Join-Path $env:RUNNER_TEMP 'smoke.json'
+          $app = Start-Process $exe.FullName -ArgumentList "--smoke-test=`"$result`"" -Wait -PassThru
+          Get-Content $result
+          if ($app.ExitCode -ne 0) { throw "The installed app ended with $($app.ExitCode)" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: dist/Tez-Counter-Setup-*.exe
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+          path: dist
+      - name: Release this version, once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "$version is already released"
+          else
+            gh release create "$version" dist/*.exe --target "$GITHUB_SHA" --title "Tez Counter $version" --generate-notes
+          fi
