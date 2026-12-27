@@ -1,0 +1,27 @@
+import type { Paper, PaperLine } from './types'
+
+const ESC = 0x1b
+const GS = 0x1d
+const LF = 0x0a
+
+/** GS ! n: the low half is extra height, the high half is extra width. */
+const SIZE: Record<PaperLine['size'], number> = { normal: 0x00, tall: 0x01, big: 0x11 }
+
+/** The exact bytes a receipt printer understands (ESC/POS). */
+export function toEscPos(paper: Paper): Uint8Array {
+  const bytes: number[] = [ESC, 0x40] // ESC @ clears whatever the last job left behind
+  for (const line of paper.lines) {
+    bytes.push(ESC, 0x61, line.align === 'center' ? 1 : 0)
+    bytes.push(ESC, 0x45, line.bold ? 1 : 0)
+    bytes.push(GS, 0x21, SIZE[line.size])
+    for (const char of line.text) {
+      const code = char.charCodeAt(0)
+      // Control codes inside a name would be printer commands, so only printable letters pass.
+      bytes.push(code >= 0x20 && code <= 0x7e ? code : 0x3f)
+    }
+    bytes.push(LF)
+  }
+  bytes.push(ESC, 0x64, 3) // feed three lines, so the last one clears the tear bar on printers without a cutter
+  bytes.push(GS, 0x56, 0x42, 0) // GS V B 0 feeds to the cutter and cuts
+  return Uint8Array.from(bytes)
+}

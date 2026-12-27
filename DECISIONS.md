@@ -1,0 +1,40 @@
+# Decisions
+
+Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
+
+## Team
+- **Agents run through a general agent in the first session.** Claude Code loads `.claude/agents` when a session starts, so files made during a session cannot be called by name. Each role runs with the model and effort from its file, and reads that file first. The model picker takes aliases there, so `opus` and `sonnet` are used.
+
+## Names
+- The product is **Tez Counter** (tez means fast). The invented restaurant on the website is **Bijli Burger** (bijli means lightning).
+
+## Counter screen
+- **An empty screen means the sale is on disk.** After Enter, the order clears only once the save has finished, which takes a few milliseconds. Keys pressed in that moment are kept for the next order. If the save fails, the order stays on screen.
+- **The same letter again grows the last line** (Z Z Z is 3 zingers). Any other entry starts a new line, so Backspace takes back only the latest entry. The receipt combines equal items, so the kitchen reads each item once.
+- **Backspace first takes back a typed number**, then the last line.
+- **Enter with a number still waiting ("2 Z 3 Enter") does not sell.** The cashier meant to add something, so the screen asks "3 of what?".
+- **The largest quantity in one entry is 999.** A further digit is ignored.
+- **Reprint is the `/` key.** It is on the main keyboard and the number pad, needs no Shift or Fn on cheap laptops, and can never clash with an item letter.
+- **F1 to F4 change screens**, because letters belong to items and the browser keeps Ctrl and Alt numbers. Escape on another screen returns to the counter.
+- **A held key counts once.** A wet or stuck key must not add twenty zingers.
+- **The number pad works with Num Lock off, and letters work with an Urdu keyboard layout.**
+
+## Sales and days
+- **Each sale stores its business day when it is saved.** Changing the day start later never moves old sales.
+- **Each order gets an id before it is saved,** so sending it twice stores it once.
+- **Cancelled orders keep their number.** Numbers are never reused, so gaps cannot hide anything.
+- **A cancelled order's receipt cannot be printed again,** because the kitchen would cook it.
+- **Items are hidden, not deleted.** The records need them, and the brief asks only for hide.
+- **Reports are worked out from the sales every time.** There are no stored totals that could disagree.
+
+## Receipt
+- **A repeat print says REPRINT at the top,** so one order is not cooked twice. If the first print failed, the next one is a first copy and has no mark.
+- **Names use English letters and numbers.** Cheap receipt printers have no Urdu letters, so Settings refuses them with a clear message instead of printing question marks.
+- **The receipt shows the calendar date and time,** also after midnight. The business day is used in reports.
+
+## Storage
+- **better-sqlite3 13 uses Node-API** and ships a ready Windows binary, so nothing is compiled and the same install works in Node and Electron.
+
+## Printing on Windows
+- **koffi calls the Windows spooler directly.** It ships a ready Windows binary. A PowerShell helper starts slowly and antivirus tools distrust it.
+- **Windows accepts a job even when the printer is off.** So the app watches the job. If it does not leave the queue, the app removes it and says so. Otherwise it would come out later, next to the reprint, and be cooked twice.
