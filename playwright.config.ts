@@ -1,20 +1,28 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
 
-process.env.TZ = 'Asia/Karachi'
+// Claude's cloud machine has its own Chromium. Everywhere else Playwright's is used.
+const cloudBrowser = '/opt/pw-browsers/chromium'
+const launchOptions = existsSync(cloudBrowser) ? { executablePath: cloudBrowser } : {}
 
-const web = /web\/.*\.spec\.ts/
+const laptop = { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } }
+const website = { testMatch: /web\/.*\.spec\.ts/ }
 
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  workers: 4,
   forbidOnly: true,
   retries: 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'line',
-  use: { baseURL: 'http://localhost:4173', timezoneId: 'Asia/Karachi', screenshot: 'only-on-failure' },
-  webServer: { command: 'npx vite preview', url: 'http://localhost:4173', reuseExistingServer: false },
+  use: { baseURL: 'http://localhost:4173', timezoneId: 'Asia/Karachi', screenshot: 'only-on-failure', launchOptions },
+  webServer: [
+    { command: 'npx vite preview', url: 'http://localhost:4173', reuseExistingServer: false },
+    { command: 'npx vite --config tests/e2e/harness/vite.config.ts', url: 'http://localhost:4174', reuseExistingServer: false },
+  ],
   projects: [
-    { name: 'laptop', testMatch: web, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
-    { name: 'phone', testMatch: web, use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
-    { name: 'desktop-app', testMatch: /desktop.*\.spec\.ts/ },
+    { name: 'laptop', ...website, use: laptop },
+    { name: 'phone', ...website, use: { ...devices['Pixel 7'], viewport: { width: 390, height: 664 } } },
+    { name: 'printer', testMatch: /printer\.spec\.ts/, use: { ...laptop, baseURL: 'http://localhost:4174' } },
   ],
 })

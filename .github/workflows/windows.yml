@@ -1,8 +1,7 @@
 name: Windows app
+# By hand only until phase 3, when it also runs on pull requests and pushes to main.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

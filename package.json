@@ -1,15 +1,19 @@
 {
-  "name": "counter",
-  "productName": "Counter",
+  "name": "tez-counter",
+  "productName": "Tez Counter",
   "version": "0.1.0",
   "description": "Offline point of sale for a busy fast food counter",
   "author": "Abdul Hameed",
   "private": true,
   "type": "module",
   "scripts": {
+    "dev:web": "vite",
+    "build:web": "vite build",
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "npm run build:web && playwright test",
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

@@ -38,3 +38,13 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 ## Printing on Windows
 - **koffi calls the Windows spooler directly.** It ships a ready Windows binary. A PowerShell helper starts slowly and antivirus tools distrust it.
 - **Windows accepts a job even when the printer is off.** So the app watches the job. If it does not leave the queue, the app removes it and says so. Otherwise it would come out later, next to the reprint, and be cooked twice.
+
+## Look
+- **A painted food stall sign:** pickle green wall, mustard keys, a white paper ticket on a steel rail, a striped awning. Bright green is only for finishing and "saved". Red is only for trouble.
+- **The letter is the biggest thing on a key,** because that is what the cashier's fingers look for.
+- **Finishing tears the ticket off in under a quarter of a second.** It runs over an empty ticket that already takes keys, and it is skipped when the system asks for less motion.
+- **Trouble with the printer has its own fixed place** beside the last order and shows one receipt at a time, so the item keys never move under a hand.
+- **On the website the receipt comes out of a slot beside the order.** On a phone it opens with a tap, because a slip that covers the keys would block the next order.
+
+## Tests
+- **Printer trouble is tested on a small test page** (`tests/e2e/harness`) that shows the counter as the desktop app does, with a printer the test controls. It is never part of a build.

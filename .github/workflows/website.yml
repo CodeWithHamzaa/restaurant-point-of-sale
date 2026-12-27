@@ -1,7 +1,6 @@
 name: Website
+# By hand only until phase 4, when it also runs on every push to main.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
