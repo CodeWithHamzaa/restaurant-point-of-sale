@@ -1,0 +1,121 @@
+# SPEC: the owner's brief
+
+Saved word for word from the owner's request. This file is the source of truth. Choices made where it is silent are in DECISIONS.md.
+
+Build an offline point of sale app for a very busy fast food counter, from an empty repository to a finished product. I built one for a real client and lost the code. This is a fresh rebuild, for restaurants like his and for my portfolio.
+
+## WORK ON YOUR OWN
+- I am on my phone. Do not stop for approval, questions or a plan review. You have my approval for everything inside this repository: installing packages, committing, pushing, opening and merging your own pull requests, and publishing the website on GitHub Pages.
+- When something is unclear, conflicting or missing, research it in official documentation, choose the best option for a busy counter, write the choice and the reason in DECISIONS.md, and continue.
+- When something fails, find the cause and fix it. After three failed attempts, try a different approach.
+- When something truly needs me or a real device, write it in NEEDS-OWNER.md and continue with everything else.
+- After each phase, send me screenshots and two or three lines about what works, then start the next phase at once.
+- First save this whole brief as SPEC.md. Keep PROGRESS.md current, so the work can continue correctly after an interruption.
+
+## LIMITS
+- No paid services. No secrets in the code. Do not touch any other repository. No force push.
+- Never fake a result, skip a failing test or weaken a check to make it pass.
+
+## THE TEAM
+You are the architect and lead, on Claude Opus 5.6 at medium effort. You own SPEC.md, the structure, the shared types and the final decision. Create these agents in .claude/agents, with exactly this model and effort in each file's frontmatter:
+
+- backend-engineer | model: claude-opus-5-6 | effort: high
+  Order logic, storage, reports, printing, backup, Electron main process.
+- frontend-designer | model: claude-opus-5-6 | effort: medium
+  Screens, design, keyboard and mouse use, phone layout, the website. Checks its own screenshots.
+- tester | model: claude-sonnet-5-6 | effort: high
+  Writes and runs the tests, uses the app like a hurried cashier, and tries to break it. Changes only test files and reports bugs to you.
+- reviewer | model: claude-opus-5-6 | effort: high | read-only tools
+  Starts fresh, without the builder's explanation. Compares the code with SPEC.md and reports only missing requirements, real bugs and security problems, each with proof.
+- researcher | model: claude-sonnet-5-6 | effort: medium | read-only and web tools
+  Checks official documentation and current versions before a technical choice. Returns a short answer with links.
+
+How to use them:
+- Settle the shared types first, then run agents in parallel only when they work on different files.
+- Give each agent the goal, the files it owns, the relevant part of SPEC.md and how its work will be checked.
+- Delegate only when it helps. Do small tasks yourself, because every agent uses my plan's limit.
+- Confirm a reviewer or tester finding before fixing it, since some will be false alarms.
+- Only if one hard bug survives three attempts, set backend-engineer to xhigh for that bug, then back to high. Never use max.
+- If a model name is refused, use the alias opus or sonnet and note it in DECISIONS.md.
+
+## LOOP FOR EVERY PHASE
+Design, build, test, look at the screenshots, review, fix, and repeat until the checks pass and the reviewer finds no missing requirement or real bug. Then merge and continue. Split slow test suites into parts that run at the same time, without skipping any.
+
+## PHASES
+1. Order logic, storage and the counter screen, working in the browser
+2. Receipt, cancelled orders, reports and settings
+3. Windows desktop app, receipt printer, backup and installer
+4. Live website, documents and the final review
+
+## HOW THE COUNTER WORKS
+The customer says the order. The cashier enters it, presses Enter, and a small receipt prints. The customer hands the receipt to the kitchen counter and collects the food. There is one cashier, one Windows laptop, one receipt printer, no internet and always a queue. Speed matters more than features.
+
+## STACK
+- Electron (latest stable), electron-vite, React, TypeScript in strict mode, Tailwind CSS
+- SQLite through better-sqlite3, with journal_mode WAL and synchronous FULL, so a finished sale survives a power cut
+- Receipts as raw ESC/POS bytes sent to the Windows printer queue. Avoid Electron's silent page printing, which has page size bugs on Windows.
+- Vitest for logic, Playwright for the screens and the Electron app
+- electron-builder for a Windows 10 and 11 installer, built on a GitHub Actions Windows runner, because this session runs on Linux
+- Keep other dependencies few. Draw the charts without a chart library.
+
+## STRUCTURE THAT MATTERS
+- Order, totals and report logic is plain TypeScript with no Electron or React in it.
+- Sales are stored behind one interface with two versions: SQLite for the desktop app and IndexedDB for the live website. The same test suite runs against both.
+- Money is whole rupees, stored as integers.
+
+## COUNTER SCREEN
+- Items: special burger (S), egg burger (E), plain burger (P), zinger (Z), roll (R), broast (B), chips (F), cold drink (C). Use sample prices.
+- A letter adds one item. A number before it sets the quantity, so "2 Z C Enter" sells two zingers and a cold drink.
+- Every action also works by mouse, with large buttons. Keys are shown on the buttons.
+- Backspace removes the last line. Escape clears the order. One key reprints the last receipt.
+- After Enter: save the sale, print, and show an empty order at once. Printing never blocks the next order.
+
+## RECEIPT
+- 58 or 80 millimetre paper, chosen in settings.
+- Order number (restarts each business day), date and time, items with quantity and price, total, then the restaurant's name, phone and a short thank you line at the bottom.
+- If the printer is off or out of paper, the sale stays saved, a clear message shows, and the receipt can be reprinted.
+
+## CANCELLED ORDERS
+- An order can be cancelled after printing, with a confirmation. It stays in the records marked cancelled and never counts in sales.
+
+## REPORTS
+- Day end: items sold with quantities, cancelled orders, total sales. Printable on the receipt printer.
+- Business day start time is a setting, 5 in the morning by default, so sales after midnight count for the night before.
+- Month view: sales for each day, for this month and any earlier month.
+- Dashboard: top items, slow items (including items with no sales), and sales by day.
+
+## SETTINGS
+- Add, edit, hide and reprice items. Old sales keep their old names and prices.
+- Restaurant name, phone, paper width, printer, business day start.
+- Automatic daily backup of the database to a chosen folder, and a restore that is tested.
+
+## LEAVE OUT
+Tables, delivery, customer credit, stock, user accounts, online payment, tax.
+
+## LIVE WEBSITE
+- The same screens on GitHub Pages, with 60 days of sample sales, data kept in the visitor's browser, and the receipt shown on screen as paper instead of printed.
+- Use an invented restaurant name and logo. Never mention my real client.
+- It must look good and work on a phone, because clients will open it there.
+
+## DESIGN
+Give it its own look, suited to a hot, noisy fast food counter: large type, strong contrast, readable at arm's length. Avoid the generic dashboard template look. Make visuals look better.
+
+## GIT AND GITHUB
+- The repository owner must be CodeWithHamzaa, my personal account, never Abdul-Hameed-ISSM. A wrong owner is the one reason to stop.
+- Commit after each working part as Abdul Hameed <132392699+CodeWithHamzaa@users.noreply.github.com>, with no co-author or "generated by" lines.
+- If merging or pushing to main is refused, keep working on your branch and leave one final pull request for me.
+
+## DOCUMENTS
+- CLAUDE.md under 40 lines: commands, and only the rules that the code does not show.
+- README: what it does, live link, screenshots, installing on Windows, connecting a receipt printer, and how the website differs from the desktop app.
+
+## DONE MEANS
+- "npm run check" runs typecheck, lint, Vitest and Playwright, and passes, here and on GitHub Actions.
+- Tests cover: totals and quantities, a price change not altering old sales, cancelled orders left out of every report, a sale at 1 in the morning, month boundaries, printer failure then reprint, the app killed right after Enter with the sale still there, backup then restore, and a full order using only the keyboard.
+- Receipt bytes are checked against saved samples for both paper widths.
+- The Windows installer builds on GitHub Actions, the installed app starts there, and it can be downloaded from a GitHub release.
+- The live website opens and a full order works on it at phone size.
+- You have looked at screenshots of every screen on desktop and phone size and fixed what looked wrong.
+- The reviewer's final report has no open missing requirement or real bug.
+
+Be ambitious within this scope: empty states, error messages and keyboard focus finished properly, not extra features. At the end, give me the live link, the download link, the check output, screenshots, two honest resume lines, what you could not test, and a short checklist for a real laptop with a real receipt printer.

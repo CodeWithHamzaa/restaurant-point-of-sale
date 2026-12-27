@@ -1,0 +1,860 @@
+@import 'tailwindcss' source('.');
+
+@theme {
+  --color-wall: #0f3d2e;
+  --color-wall-deep: #0a2c21;
+  --color-wall-lift: #1a5240;
+  --color-ink: #07201a;
+  --color-mustard: #ffc72c;
+  --color-mustard-edge: #c98a00;
+  --color-lettuce: #8fe063;
+  --color-lettuce-edge: #4f9a2c;
+  --color-steel: #dbe5e0;
+  --color-steel-edge: #93a69d;
+  --color-ketchup: #c4161c;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-wall);
+    color: #fff;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 4px solid #fff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-ink);
+  }
+  kbd {
+    font: inherit;
+    font-size: 0.72em;
+    font-weight: 700;
+    font-stretch: 88%;
+    border: 2px solid currentColor;
+    border-radius: 5px;
+    padding: 0.08em 0.42em;
+    white-space: nowrap;
+  }
+}
+
+@layer components {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 34rem;
+    /* The torn ticket flies out past the edge. */
+    overflow-x: clip;
+  }
+
+  /* The shop sign and its awning */
+  .sign-board {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    background: var(--color-wall-deep);
+    padding: 0.55rem 1.5rem;
+  }
+  .logo {
+    height: 2.9rem;
+    flex: none;
+  }
+  .sign-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-mustard);
+    font-size: 2.1rem;
+    line-height: 1.2;
+    font-weight: 900;
+    font-stretch: 125%;
+    letter-spacing: -0.02em;
+  }
+  .sign-time {
+    display: flex;
+    align-items: baseline;
+    gap: 1.1rem;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sign-time strong {
+    font-size: 1.7rem;
+    font-weight: 800;
+  }
+  .awning {
+    --stripe: 2.75rem;
+    height: 1.5rem;
+    background: repeating-linear-gradient(90deg, var(--color-mustard) 0 var(--stripe), #fff var(--stripe) calc(2 * var(--stripe)));
+    mask:
+      linear-gradient(#000 0 0) top / 100% 0.5rem no-repeat,
+      radial-gradient(50% 1rem at 50% 0.5rem, #000 97%, #0000) 0 0 / var(--stripe) 100% repeat-x;
+  }
+
+  /* Layout: narrow first, then laptop, then room for the paper */
+  .counter {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem max(0.6rem, env(safe-area-inset-bottom));
+    grid-template: 'ticket' minmax(8.5rem, 1fr) 'keys' minmax(0, auto) 'foot' auto / minmax(0, 1fr);
+  }
+  .counter-keys {
+    grid-area: keys;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 0;
+  }
+  .counter-foot {
+    grid-area: foot;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+  .counter-ticket {
+    grid-area: ticket;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 0;
+  }
+
+  /* Item keys */
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(5.4rem, 1fr);
+    gap: 0.5rem;
+    max-height: 23rem;
+    overflow-y: auto;
+    /* Room for the focus ring and the pressed edge */
+    padding: 3px 3px 6px;
+    margin: -3px -3px -6px;
+  }
+  .keys-empty {
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding: 2rem;
+  }
+  .item-key {
+    container-type: size;
+    background: var(--color-mustard);
+    color: var(--color-ink);
+    border-radius: 10px;
+    box-shadow: 0 5px 0 var(--color-mustard-edge);
+    transition: transform 60ms, box-shadow 60ms;
+  }
+  .item-key:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--color-mustard-edge);
+  }
+  .item-key-face {
+    display: grid;
+    height: 100%;
+    grid-template: 'letter' minmax(0, 1fr) 'name' auto / minmax(0, 1fr);
+    padding: 4cqh 6cqw 6cqh;
+    text-align: left;
+  }
+  .item-key-letter {
+    grid-area: letter;
+    align-self: center;
+    font-size: min(66cqh, 58cqw);
+    line-height: 0.8;
+    font-weight: 900;
+    font-stretch: 125%;
+  }
+  .item-key-price {
+    grid-area: letter;
+    place-self: start end;
+    padding-top: 3cqh;
+    font-size: clamp(0.95rem, 14cqw, 1.7rem);
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .item-key-name {
+    grid-area: name;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: clamp(0.95rem, 14.5cqw, 1.75rem);
+    line-height: 1.05;
+    font-weight: 700;
+    font-stretch: 80%;
+  }
+  .item-key-letter:has(+ [data-long]) {
+    font-size: min(52cqh, 58cqw);
+  }
+  /* A key taller than wide has room for the price above the letter. */
+  @container (aspect-ratio < 0.75) {
+    .item-key-letter {
+      font-size: min(66cqh, 80cqw);
+    }
+  }
+  .item-key-name[data-long] {
+    font-size: clamp(0.8rem, 11cqw, 1.3rem);
+    font-stretch: 68%;
+  }
+
+  /* Quiet keys */
+  .steel-key {
+    background: var(--color-steel);
+    color: var(--color-ink);
+    border-radius: 8px;
+    box-shadow: 0 4px 0 var(--color-steel-edge);
+    font-weight: 700;
+    transition: transform 60ms, box-shadow 60ms;
+  }
+  .steel-key:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-steel-edge);
+  }
+  .steel-key:disabled {
+    background: var(--color-wall-lift);
+    color: #b4cbc1;
+    box-shadow: none;
+  }
+  .pad {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr);
+    grid-auto-rows: 2.75rem;
+    gap: 0.55rem 0.5rem;
+    padding-bottom: 4px;
+  }
+  .pad-digit {
+    font-size: 1.6rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .pad-word {
+    font-size: 1rem;
+    font-stretch: 85%;
+  }
+  .pad-word kbd,
+  .last-order kbd,
+  .finish-key kbd {
+    display: none;
+  }
+
+  /* The ticket on its rail */
+  .ticket-rail {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding-top: 0.4rem;
+    display: flex;
+  }
+  .ticket-rail::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: 0 -0.3rem auto;
+    height: 0.75rem;
+    border-radius: 3px;
+    background: linear-gradient(#f4f8f6 0 30%, #b9c8c1 30% 72%, #7e9188 72%);
+  }
+  .ticket {
+    --tooth: 0.8rem;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+    background: #fff;
+    color: var(--color-ink);
+    padding: 0.7rem 0.9rem calc(var(--tooth) + 0.1rem);
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / var(--tooth) 100%;
+  }
+  .ticket-lines {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 0.2rem;
+    display: grid;
+    grid-template-columns: minmax(1.6rem, auto) minmax(0, 1fr) auto;
+    align-content: start;
+  }
+  .ticket-line {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    column-gap: 0.7rem;
+    padding: 0.14rem 0.5rem;
+    font-size: 1.2rem;
+    line-height: 1.25;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .ticket-line[data-newest] {
+    background: var(--color-mustard);
+  }
+  .ticket-qty {
+    font-weight: 900;
+    font-size: 1.25em;
+    text-align: right;
+  }
+  .ticket-item {
+    font-stretch: 88%;
+    overflow-wrap: anywhere;
+  }
+  .ticket-amount {
+    text-align: right;
+  }
+  .ticket-waiting,
+  .ticket-empty {
+    grid-column: 1 / -1;
+  }
+  .ticket-waiting {
+    padding: 0 0.5rem;
+    font-size: 2.4rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+  .ticket-waiting strong {
+    font-weight: 900;
+    font-stretch: 115%;
+  }
+  .ticket-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.2rem 0.4rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  .ticket-empty strong {
+    font-size: 1.7rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+  .for-keys {
+    display: none;
+  }
+  .ticket-notice:not(:empty) {
+    margin-top: 0.3rem;
+    padding: 0.35rem 0.6rem;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .ticket-error {
+    margin-top: 0.3rem;
+    padding: 0.45rem 0.6rem;
+    background: var(--color-ketchup);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .ticket-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.3rem;
+    border-top: 4px solid var(--color-ink);
+    padding: 0.3rem 0.4rem 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ticket-total strong {
+    font-size: 2.9rem;
+    line-height: 1;
+    font-weight: 900;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .ticket-total strong[data-long] {
+    font-size: 2.2rem;
+    font-stretch: 80%;
+  }
+  .ticket-torn {
+    position: absolute;
+    inset: 0.4rem 0 0;
+    pointer-events: none;
+    animation: tear 230ms cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+  }
+
+  .finish-key {
+    flex: none;
+    min-height: 3.4rem;
+    border-radius: 10px;
+    background: var(--color-lettuce);
+    color: var(--color-ink);
+    box-shadow: 0 5px 0 var(--color-lettuce-edge);
+    margin-bottom: 5px;
+    padding: 0 1rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-stretch: 108%;
+    transition: transform 60ms, box-shadow 60ms;
+  }
+  .finish-key:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--color-lettuce-edge);
+  }
+
+  /* The order just finished */
+  .last-order {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    min-height: 2.9rem;
+    padding-bottom: 4px;
+  }
+  .last-order-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.15;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .last-order-text strong {
+    font-size: 1.2rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .last-order-text[data-saved] {
+    color: var(--color-lettuce);
+    animation: arrive 260ms ease-out;
+  }
+  .last-order-key {
+    padding: 0 0.85rem;
+    font-size: 1rem;
+    font-stretch: 88%;
+    white-space: nowrap;
+  }
+
+  .unprinted {
+    flex: 1 1 24rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    border-radius: 8px;
+    background: var(--color-ketchup);
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+    font-size: 1.12rem;
+    line-height: 1.25;
+  }
+  .unprinted p {
+    flex: 1;
+  }
+  .unprinted p strong {
+    display: block;
+    font-size: 1.25rem;
+  }
+  .unprinted-more {
+    font-weight: 800;
+  }
+  .unprinted button {
+    min-height: 3rem;
+    border-radius: 6px;
+    padding: 0 0.9rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .unprinted-again {
+    background: #fff;
+    color: var(--color-ink);
+  }
+  .unprinted-dismiss svg {
+    width: 1.3rem;
+  }
+
+  /* Receipt paper */
+  .paper {
+    container-type: inline-size;
+    background: #fff;
+    color: #15181a;
+    padding: 1.1rem 0.9rem 1.6rem;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 0.6rem 100%;
+  }
+  /* 58 mm paper is narrower than 80 mm on screen too. */
+  .paper[data-width='58'] {
+    width: 72.5%;
+    margin-inline: auto;
+  }
+  .paper-text {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    /* A Plex Mono letter is 0.6 em wide, so the paper holds exactly the printer's letters across. */
+    font-size: calc(100cqw / (var(--columns) * 0.602));
+    line-height: 1.4;
+  }
+  .paper-line {
+    white-space: pre;
+    min-height: 1.4em;
+  }
+  .paper-line span {
+    display: inline-block;
+  }
+  .paper-line.is-tall {
+    height: 2.5em;
+  }
+  .paper-line.is-tall span {
+    transform: scaleY(1.8);
+    transform-origin: top;
+  }
+  .paper-line.is-big {
+    font-size: 2em;
+    line-height: 1.3;
+  }
+
+  .slot {
+    display: none;
+  }
+  .slip {
+    margin: auto;
+    width: min(24rem, 100vw - 2rem);
+    max-height: 92dvh;
+    padding: 0.5rem;
+    background: none;
+    overflow-y: auto;
+  }
+  .slip::backdrop {
+    background: rgb(7 32 26 / 0.86);
+  }
+  .slip-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .slip[open] .paper {
+    animation: feed 260ms ease-out;
+  }
+
+  .cannot-open {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1rem;
+    max-width: 44rem;
+    padding: 2rem;
+    font-size: 1.35rem;
+  }
+  .cannot-open h1 {
+    color: var(--color-mustard);
+    font-size: 2.6rem;
+    line-height: 1.1;
+    font-weight: 900;
+    font-stretch: 115%;
+  }
+
+  /* Small phones, and phones with the browser's bars showing */
+  @media (width < 960px) {
+    .sign-board {
+      padding: 0.4rem 0.8rem;
+      gap: 0.6rem;
+    }
+    .logo {
+      height: 2rem;
+    }
+    .sign-name {
+      font-size: 1.3rem;
+    }
+    .sign-time {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0;
+      font-size: 0.85rem;
+      line-height: 1.2;
+    }
+    .sign-time strong {
+      font-size: 1rem;
+    }
+    .awning {
+      --stripe: 1.6rem;
+      height: 0.95rem;
+      mask:
+        linear-gradient(#000 0 0) top / 100% 0.3rem no-repeat,
+        radial-gradient(50% 0.65rem at 50% 0.3rem, #000 96%, #0000) 0 0 / var(--stripe) 100% repeat-x;
+    }
+  }
+
+  @media (width >= 960px) {
+    .counter {
+      gap: 1rem 1.6rem;
+      padding: 0.9rem 1.5rem 1.2rem;
+      grid-template: 'keys ticket' minmax(0, 1fr) 'foot ticket' auto / minmax(0, 1fr) clamp(20rem, 30vw, 34rem);
+    }
+    .counter-keys {
+      gap: 1.1rem;
+    }
+    .keys {
+      flex: 1;
+      max-height: none;
+      gap: 0.95rem 0.85rem;
+      grid-auto-rows: minmax(7rem, 1fr);
+    }
+    .keys[data-many] {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-auto-rows: minmax(5.6rem, 1fr);
+    }
+    .pad {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(11rem, 1.4fr);
+      grid-auto-rows: 3.1rem;
+      gap: 0.7rem;
+    }
+    .pad-digit {
+      font-size: 1.9rem;
+    }
+    .pad-word {
+      font-size: 1.2rem;
+    }
+    .pad-word kbd,
+    .last-order kbd,
+    .finish-key kbd {
+      display: inline-block;
+      margin-left: 0.4em;
+    }
+    .for-keys {
+      display: inline;
+    }
+    .for-touch {
+      display: none;
+    }
+    .counter-foot {
+      height: 5.4rem;
+      flex-wrap: nowrap;
+      gap: 1rem;
+    }
+    .last-order {
+      min-width: max-content;
+    }
+    .unprinted {
+      flex: 1 1 60%;
+      min-width: 0;
+    }
+    .last-order-text strong {
+      font-size: 1.7rem;
+    }
+    .last-order-text {
+      font-size: 1.3rem;
+    }
+    .last-order-key {
+      font-size: 1.2rem;
+      padding: 0 1.1rem;
+    }
+    .counter-ticket {
+      gap: 0.9rem;
+    }
+    .ticket {
+      --tooth: 1.1rem;
+      padding: 1.3rem 1.2rem calc(var(--tooth) + 0.3rem);
+    }
+    .ticket-line {
+      font-size: 1.65rem;
+      padding-block: 0.25rem;
+    }
+    .ticket-waiting {
+      font-size: 4.2rem;
+    }
+    .ticket-empty {
+      font-size: 1.35rem;
+      line-height: 1.4;
+    }
+    .ticket-example {
+      display: block;
+      padding: 0.5rem 0 0.7rem;
+      font-size: 1.9rem;
+      line-height: 1.6;
+    }
+    .ticket-empty strong {
+      font-size: 2.6rem;
+      font-stretch: 110%;
+    }
+    .ticket-notice:not(:empty),
+    .ticket-error {
+      font-size: 1.3rem;
+    }
+    .ticket-total {
+      font-size: 1.4rem;
+      padding-top: 0.6rem;
+    }
+    .ticket-total strong {
+      font-size: min(4.6rem, 20cqw);
+    }
+    .ticket-total strong[data-long] {
+      font-size: min(3.4rem, 15cqw);
+    }
+    .finish-key {
+      min-height: 5rem;
+      font-size: 2rem;
+    }
+    .cannot-open .finish-key,
+    .slip .finish-key {
+      min-height: 3.6rem;
+      font-size: 1.4rem;
+    }
+  }
+
+  @media (960px <= width < 1200px) {
+    .last-order:has(+ .unprinted) .last-order-key {
+      display: none;
+    }
+    .unprinted {
+      padding-left: 0.7rem;
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+    .unprinted p strong {
+      font-size: 1.05rem;
+    }
+    .finish-key {
+      font-size: 1.65rem;
+      white-space: nowrap;
+    }
+  }
+
+  @media (width < 480px) {
+    .item-key-name:not([data-long]) {
+      font-size: min(0.88rem, 16.8cqw);
+      font-stretch: 70%;
+    }
+  }
+  @media (600px <= width < 960px) and (height >= 900px) {
+    .keys {
+      grid-auto-rows: minmax(8.5rem, 1fr);
+    }
+  }
+
+  /* Phones with the browser's bars showing: give the ticket the room */
+  @media (width < 960px) and (height < 740px) {
+    .keys {
+      grid-auto-rows: minmax(4.4rem, 1fr);
+    }
+    .finish-key {
+      min-height: 3rem;
+    }
+    .ticket-rail {
+      padding-top: 0.2rem;
+    }
+    .ticket {
+      padding-top: 0.6rem;
+    }
+    .ticket-line {
+      padding-block: 0.05rem;
+    }
+    .ticket-waiting,
+    .ticket-total strong {
+      font-size: 2rem;
+    }
+    .ticket-empty {
+      gap: 0.1rem;
+      line-height: 1.3;
+    }
+    .ticket-empty strong {
+      font-size: 1.4rem;
+    }
+  }
+
+  /* The website keeps the paper beside the order when the window has room. */
+  @media (width >= 1180px) {
+    .counter[data-paper] {
+      grid-template: 'keys ticket slot' minmax(0, 1fr) 'foot ticket slot' auto / minmax(0, 1fr) clamp(20rem, 27vw, 32rem) clamp(17rem, 21vw, 23rem);
+    }
+    .slot {
+      grid-area: slot;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .see-receipt {
+      display: none;
+    }
+    .slot-mouth {
+      flex: none;
+      position: relative;
+      z-index: 1;
+      height: 1.15rem;
+      border-radius: 4px;
+      background: var(--color-ink);
+      border-bottom: 3px solid var(--color-wall-lift);
+    }
+    .slot-paper {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden auto;
+      margin: -0.4rem 0.7rem 0;
+    }
+    .slot-slip {
+      animation: feed 420ms steps(14) both;
+    }
+    .slot-empty {
+      padding: 2rem 0.3rem;
+      font-size: 1.3rem;
+      line-height: 1.35;
+    }
+    .slot-note {
+      padding: 0.9rem 0.7rem 0;
+      line-height: 1.35;
+      color: #cfe0d8;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticket-torn {
+      display: none;
+    }
+    .slot-slip,
+    .slip[open] .paper,
+    .last-order-text[data-saved] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes tear {
+  15% {
+    transform: translateY(0.5rem) rotate(-1.5deg);
+  }
+  to {
+    transform: translate(18%, -115%) rotate(9deg);
+    visibility: hidden;
+  }
+}
+@keyframes feed {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(0.6rem);
+    opacity: 0;
+  }
+}
