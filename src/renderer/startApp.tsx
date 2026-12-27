@@ -1,21 +1,27 @@
 import '@fontsource-variable/archivo/standard.css'
-import '@fontsource/ibm-plex-mono/latin-500.css'
-import '@fontsource/ibm-plex-mono/latin-700.css'
 import './styles.css'
-import { StrictMode, useEffect } from 'react'
+import { StrictMode, useEffect, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { CounterApi, StartData } from '../core/types'
 import { Header } from './Header'
 import { CounterScreen } from './counter/CounterScreen'
 import { CounterSession } from './counter/session'
 
+/** The smallest laptop window the counter is drawn for. */
+const LAPTOP = window.matchMedia('(width >= 1024px)')
+const onResize = (changed: () => void) => {
+  LAPTOP.addEventListener('change', changed)
+  return () => LAPTOP.removeEventListener('change', changed)
+}
+
 function App({ api, start, session }: { api: CounterApi; start: StartData; session: CounterSession }) {
   useEffect(() => session.connect(), [session])
-  const onWebsite = api.kind === 'web'
+  const onLaptop = useSyncExternalStore(onResize, () => LAPTOP.matches)
+  if (!onLaptop) return <main className="too-small">Open this on a laptop.</main>
   return (
     <div className="app">
-      <Header settings={start.settings} showLogo={onWebsite} />
-      <CounterScreen session={session} items={start.items} showsPaper={onWebsite} />
+      <Header settings={start.settings} onWebsite={api.kind === 'web'} />
+      <CounterScreen session={session} items={start.items} />
     </div>
   )
 }
@@ -26,7 +32,7 @@ function CannotOpen({ reason }: { reason: string }) {
       <h1>The counter could not open</h1>
       <p>{reason}</p>
       <p>Your saved sales have not been changed.</p>
-      <button type="button" className="finish-key" onClick={() => location.reload()}>
+      <button type="button" className="finish" onClick={() => location.reload()}>
         Try again
       </button>
     </main>

@@ -11,15 +11,6 @@ const type = async (page: Page, keys: string) => {
 
 const orderNo = async (page: Page): Promise<number> => Number(/Order (\d+) saved/.exec((await saved(page).textContent()) ?? '')?.[1])
 
-const receipt = async (page: Page): Promise<Locator> => {
-  const open = page.getByRole('button', { name: 'See receipt' })
-  if (await open.isVisible()) {
-    await open.click()
-    return page.getByRole('dialog', { name: 'Receipt' })
-  }
-  return page.getByRole('region', { name: 'Receipt' })
-}
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await expect(order(page)).toContainText('Next order')
@@ -32,13 +23,9 @@ test('sells "2 Z C Enter" with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(saved(page)).toContainText('Rs 1,080')
   await expect(order(page)).toContainText('Next order')
-  const paper = await receipt(page)
-  await expect(paper).toContainText(`Order ${await orderNo(page)}`)
-  await expect(paper).toContainText('Bijli Burger')
-  await expect(paper).toContainText('Rs 1,080')
 })
 
-test('sells an order with taps alone', async ({ page }) => {
+test('sells an order with the mouse alone', async ({ page }) => {
   await page.getByRole('button', { name: '3', exact: true }).click()
   await page.getByRole('button', { name: /^Add Chips/ }).click()
   await page.getByRole('button', { name: /^Add Broast/ }).click()
@@ -48,7 +35,7 @@ test('sells an order with taps alone', async ({ page }) => {
   await page.getByRole('button', { name: /^Finish order, Rs 1,250/ }).click()
   await expect(saved(page)).toContainText('Rs 1,250')
   await page.getByRole('button', { name: /^Reprint last receipt/ }).click()
-  await expect(await receipt(page)).toContainText('REPRINT')
+  await expect(order(page)).toContainText('This website has no printer')
 })
 
 test('keeps up with a hurried cashier: no lost keys and no double sale', async ({ page }) => {
@@ -94,7 +81,7 @@ test('the sale is still there after closing the page', async ({ page }) => {
   await type(page, 'b Enter')
   const number = await orderNo(page)
   await page.reload()
-  await expect(page.getByText(`Order ${number}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Last order ${number}`, { exact: true })).toBeVisible()
 })
 
 test('keeps the order when it cannot be saved, and Enter tries again', async ({ page }) => {
@@ -125,4 +112,21 @@ test('everything needed to sell fits without scrolling', async ({ page }) => {
   const size = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, document.documentElement.scrollHeight, innerHeight])
   expect(size[0]).toBeLessThanOrEqual(size[1] ?? 0)
   expect(size[2]).toBeLessThanOrEqual(size[3] ?? 0)
+})
+
+test('every item shows its picture, name, price and key', async ({ page }) => {
+  const items = page.getByRole('group', { name: 'Items' }).getByRole('button')
+  await expect(items).toHaveCount(8)
+  await expect(items.locator('.food')).toHaveCount(8)
+  await expect(items.nth(3)).toHaveText(/Zinger\s*480\s*Z/)
+  await expect(page.getByText('Sample data. Your orders stay in this browser.')).toBeVisible()
+})
+
+test('a small screen shows only the note, and sells nothing', async ({ page }) => {
+  await type(page, 'z')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('body')).toHaveText('Open this on a laptop.')
+  await type(page, 'c Enter')
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await expect(lines(page)).toHaveText([/1\s*Zinger/])
 })

@@ -120,7 +120,7 @@ export interface PaperLine {
   bold: boolean
 }
 
-/** What a slip of paper says. The printer bytes and the on-screen paper are both made from it. */
+/** What a slip of paper says. The printer bytes are made from it. */
 export interface Paper {
   width: PaperWidth
   lines: PaperLine[]

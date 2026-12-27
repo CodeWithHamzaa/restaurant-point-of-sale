@@ -12,20 +12,17 @@ function useNow(): number {
   return now
 }
 
-/** The shop sign. The day is shown because a wrong laptop clock files sales under the wrong day. */
-export function Header({ settings, showLogo }: { settings: Settings; showLogo: boolean }) {
+/** The day is shown because a wrong laptop clock files sales under the wrong day. */
+export function Header({ settings, onWebsite }: { settings: Settings; onWebsite: boolean }) {
   const now = useNow()
   return (
-    <header className="sign">
-      <div className="sign-board">
-        {showLogo && <Logo />}
-        <h1 className="sign-name">{settings.restaurantName}</h1>
-        <p className="sign-time">
-          <span>{dayLabel(businessDayOf(now, settings.dayStartMinutes))}</span>
-          <strong>{timeLabel(now)}</strong>
-        </p>
-      </div>
-      <div className="awning" aria-hidden="true" />
+    <header className="top">
+      {onWebsite && <Logo />}
+      <h1 className="top-name">{settings.restaurantName}</h1>
+      {onWebsite && <p className="top-note">Sample data. Your orders stay in this browser.</p>}
+      <p className="top-time">
+        {dayLabel(businessDayOf(now, settings.dayStartMinutes))} <strong>{timeLabel(now)}</strong>
+      </p>
     </header>
   )
 }

@@ -5,7 +5,7 @@ const WHAT_TO_DO: Record<PrintProblem, string> = {
   'no-printer': 'No printer is chosen. Choose one in Settings.',
   offline: 'The printer is off or unplugged. Switch it on.',
   'paper-out': 'The printer is out of paper. Put in a new roll.',
-  'not-found': 'Windows cannot find the printer. Check its cable or Settings.',
+  'not-found': 'Windows cannot find the printer. Check its cable.',
   failed: 'The printer did not answer. Check its cable and paper.',
 }
 
@@ -16,8 +16,10 @@ export function Unprinted({ receipts, session }: { receipts: readonly UnprintedR
   return (
     <div className="unprinted" role="alert">
       <p>
-        <strong>Order {first.orderNo} saved, not printed.</strong> {WHAT_TO_DO[first.problem]}
-        {receipts.length > 1 && <span className="unprinted-more"> {receipts.length - 1} more waiting.</span>}
+        <strong>
+          Order {first.orderNo} saved, not printed.{receipts.length > 1 && ` ${receipts.length - 1} more waiting.`}
+        </strong>{' '}
+        {WHAT_TO_DO[first.problem]}
       </p>
       <button type="button" className="unprinted-again" disabled={first.trying} onClick={() => void session.printAgain(first.saleId)}>
         {first.trying ? 'Printing' : 'Print again'}

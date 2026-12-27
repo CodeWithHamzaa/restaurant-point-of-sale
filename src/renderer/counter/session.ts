@@ -1,8 +1,7 @@
 import type { CounterKey } from '../../core/keys'
-import { rupees } from '../../core/money'
 import { EMPTY_ORDER, updateOrder } from '../../core/order'
 import type { Order } from '../../core/order'
-import type { CounterApi, Paper, PrintEvent, PrintProblem, Sale, SaleLine } from '../../core/types'
+import type { CounterApi, PrintEvent, PrintProblem, Sale } from '../../core/types'
 
 export interface UnprintedReceipt {
   saleId: string
@@ -21,10 +20,7 @@ export interface CounterState {
   last: Sale | null
   /** True once an order was finished in this session, so the last order is news and not history. */
   justSaved: boolean
-  /** The ticket torn off by the last Enter, kept only for its short animation. */
-  torn: { id: string; lines: SaleLine[]; total: number } | null
   unprinted: UnprintedReceipt[]
-  paper: { jobId: number; paper: Paper } | null
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : 'Something went wrong.')
@@ -39,11 +35,11 @@ export class CounterSession {
   private failedId: string | null = null
 
   constructor(
-    private readonly api: Pick<CounterApi, 'finishOrder' | 'reprint' | 'reprintLast' | 'onPrint'>,
+    private readonly api: Pick<CounterApi, 'kind' | 'finishOrder' | 'reprint' | 'reprintLast' | 'onPrint'>,
     last: Sale | null,
     private readonly newId: () => string = () => crypto.randomUUID(),
   ) {
-    this.state = { order: EMPTY_ORDER, saving: false, notice: null, saveError: null, last, justSaved: false, torn: null, unprinted: [], paper: null }
+    this.state = { order: EMPTY_ORDER, saving: false, notice: null, saveError: null, last, justSaved: false, unprinted: [] }
   }
 
   /** Starts listening to the printer. Returns a function that stops. */
@@ -107,7 +103,7 @@ export class CounterSession {
       const sale = await this.api.finishOrder({ id, lines: order.lines })
       this.failedId = null
       // The empty ticket is the cashier's proof, so it only appears once the sale is stored.
-      this.set({ saving: false, order: EMPTY_ORDER, last: sale, justSaved: true, torn: { id, lines: order.lines, total: sale.total } })
+      this.set({ saving: false, order: EMPTY_ORDER, last: sale, justSaved: true })
     } catch (error) {
       this.failedId = id
       this.waiting = []
@@ -122,18 +118,18 @@ export class CounterSession {
 
   private async reprintLast(): Promise<void> {
     try {
-      const sale = await this.api.reprintLast()
-      this.set({ notice: `Printing order ${sale.orderNo} again, ${rupees(sale.total)}` })
+      const { orderNo } = await this.api.reprintLast()
+      this.set({ notice: this.api.kind === 'web' ? `The desktop app prints order ${orderNo} again here. This website has no printer.` : `Printing order ${orderNo} again` })
     } catch (error) {
       this.set({ notice: messageOf(error) })
     }
   }
 
-  private printed({ subject, result, paper, jobId }: PrintEvent): void {
+  private printed({ subject, result }: PrintEvent): void {
     if (subject.kind !== 'receipt') return
     const { saleId, orderNo } = subject
     if (result.ok) {
-      this.set({ paper: { jobId, paper }, unprinted: this.state.unprinted.filter((r) => r.saleId !== saleId) })
+      this.set({ unprinted: this.state.unprinted.filter((r) => r.saleId !== saleId) })
       return
     }
     const entry: UnprintedReceipt = { saleId, orderNo, problem: result.problem, trying: false }

@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   projects: [
     { name: 'laptop', ...website, use: laptop },
-    { name: 'phone', ...website, use: { ...devices['Pixel 7'], viewport: { width: 390, height: 664 } } },
+    { name: 'large-laptop', ...website, use: { ...laptop, viewport: { width: 1920, height: 1080 } } },
     { name: 'printer', testMatch: /printer\.spec\.ts/, use: { ...laptop, baseURL: 'http://localhost:4174' } },
   ],
 })

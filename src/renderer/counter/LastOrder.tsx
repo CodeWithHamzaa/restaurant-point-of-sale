@@ -1,47 +1,30 @@
-import { useRef } from 'react'
 import type { CounterKey } from '../../core/keys'
 import { rupees } from '../../core/money'
-import { PaperView } from '../paper/PaperView'
 import type { CounterState } from './session'
 
-/** The order just finished, and its receipt where there is no room to keep the paper in view. */
-export function LastOrder({ state, press, showsPaper }: { state: CounterState; press: (key: CounterKey) => void; showsPaper: boolean }) {
-  const slip = useRef<HTMLDialogElement>(null)
-  const { last, justSaved, paper } = state
+export function LastOrder({ state, press }: { state: CounterState; press: (key: CounterKey) => void }) {
+  const { last, justSaved } = state
   return (
-    <div className="last-order">
-      <p key={last?.id} role="status" className="last-order-text" data-saved={justSaved || undefined}>
+    <div className="last">
+      <button type="button" className="key last-reprint" aria-label="Reprint last receipt, slash key" disabled={!last} onClick={() => press({ type: 'reprint' })}>
+        Reprint <kbd>/</kbd>
+      </button>
+      <p key={last?.id} role="status" className="last-text" data-saved={justSaved || undefined}>
         {last === null ? (
           'No orders yet'
         ) : (
           <>
-            <strong>
-              Order {last.orderNo}
-              {justSaved && ' saved'}
-            </strong>
+            {justSaved && (
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 11l5 5L17 5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+            <strong>{justSaved ? `Order ${last.orderNo} saved` : `Last order ${last.orderNo}`}</strong>
             <span className="sr-only">, </span>
             <span>{rupees(last.total)}</span>
           </>
         )}
       </p>
-      {showsPaper && (
-        <button type="button" className="steel-key last-order-key see-receipt" disabled={!paper} onClick={() => slip.current?.showModal()}>
-          See receipt
-        </button>
-      )}
-      <button type="button" className="steel-key last-order-key" aria-label="Reprint last receipt, slash key" disabled={!last} onClick={() => press({ type: 'reprint' })}>
-        Reprint <kbd>/</kbd>
-      </button>
-      {showsPaper && (
-        <dialog ref={slip} className="slip" aria-label="Receipt" onClick={(event) => event.target === event.currentTarget && slip.current?.close()}>
-          <div className="slip-body">
-            {paper && <PaperView paper={paper.paper} />}
-            <button type="button" className="finish-key" onClick={() => slip.current?.close()}>
-              Back to orders
-            </button>
-          </div>
-        </dialog>
-      )}
     </div>
   )
 }
