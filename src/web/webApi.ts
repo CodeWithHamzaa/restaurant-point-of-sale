@@ -6,8 +6,8 @@ import { SAMPLE_DAYS, SAMPLE_SHOP, sampleSales } from './sampleData'
 
 const DB_NAME = 'tez-counter'
 
-/** The website has no printer. The screen draws the paper it is handed in the print event. */
-const screenPrinter: Printer = { print: async () => ({ ok: true }) }
+/** The website has no printer. The screens say so where it matters. */
+const noPrinter: Printer = { print: async () => ({ ok: true }) }
 
 class WebApi extends CounterService implements CounterApi {
   readonly kind = 'web'
@@ -24,7 +24,7 @@ class WebApi extends CounterService implements CounterApi {
   }
 
   constructor(private readonly webStore: IndexedDbStore) {
-    super(webStore, screenPrinter)
+    super(webStore, noPrinter)
   }
 }
 

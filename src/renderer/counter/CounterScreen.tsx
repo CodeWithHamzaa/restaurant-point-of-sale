@@ -6,7 +6,6 @@ import type { MenuItem } from '../../core/types'
 import { ItemKeys } from './ItemKeys'
 import { LastOrder } from './LastOrder'
 import { Pad } from './Pad'
-import { ReceiptSlot } from './ReceiptSlot'
 import { Ticket } from './Ticket'
 import { Unprinted } from './Unprinted'
 import type { CounterSession } from './session'
@@ -15,7 +14,6 @@ import type { CounterSession } from './session'
 function useCounterKeys(session: CounterSession, items: readonly MenuItem[]): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return
       const key = readKey(event, items)
       if (!key) return
       event.preventDefault()
@@ -28,33 +26,40 @@ function useCounterKeys(session: CounterSession, items: readonly MenuItem[]): vo
   }, [session, items])
 }
 
-export function CounterScreen({ session, items, showsPaper }: { session: CounterSession; items: readonly MenuItem[]; showsPaper: boolean }) {
+export function CounterScreen({ session, items }: { session: CounterSession; items: readonly MenuItem[] }) {
   const state = useSyncExternalStore(session.subscribe, session.getState)
   useCounterKeys(session, items)
   const total = rupees(orderTotal(state.order.lines))
+  const nothingToUndo = isEmpty(state.order)
 
   return (
     <main
       className="counter"
-      data-paper={showsPaper || undefined}
       // A click must not take the focus, or the next key press would have two meanings.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <div className="counter-keys">
+      <div className="counter-left">
         <ItemKeys items={items.filter((item) => !item.hidden)} press={session.press} />
-        <Pad press={session.press} canUndo={!isEmpty(state.order)} />
+        <Pad press={session.press} />
+        <div className="counter-foot">
+          <LastOrder state={state} press={session.press} />
+          <Unprinted receipts={state.unprinted} session={session} />
+        </div>
       </div>
-      <div className="counter-foot">
-        <LastOrder state={state} press={session.press} showsPaper={showsPaper} />
-        <Unprinted receipts={state.unprinted} session={session} />
-      </div>
-      <div className="counter-ticket">
+      <div className="counter-right">
         <Ticket state={state} />
-        <button type="button" className="finish-key" aria-label={`Finish order, ${total}, Enter key`} onClick={() => session.press({ type: 'finish' })}>
+        <div className="undo">
+          <button type="button" className="key" aria-label="Remove last, Backspace key" disabled={nothingToUndo} onClick={() => session.press({ type: 'back' })}>
+            Remove last <kbd>Backspace</kbd>
+          </button>
+          <button type="button" className="key" aria-label="Clear order, Escape key" disabled={nothingToUndo} onClick={() => session.press({ type: 'clear' })}>
+            Clear <kbd>Esc</kbd>
+          </button>
+        </div>
+        <button type="button" className="finish" aria-label={`Finish order, ${total}, Enter key`} onClick={() => session.press({ type: 'finish' })}>
           Finish order <kbd>Enter</kbd>
         </button>
       </div>
-      {showsPaper && <ReceiptSlot paper={state.paper} />}
     </main>
   )
 }

@@ -40,11 +40,15 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 - **Windows accepts a job even when the printer is off.** So the app watches the job. If it does not leave the queue, the app removes it and says so. Otherwise it would come out later, next to the reprint, and be cooked twice.
 
 ## Look
-- **A painted food stall sign:** pickle green wall, mustard keys, a white paper ticket on a steel rail, a striped awning. Bright green is only for finishing and "saved". Red is only for trouble.
-- **The letter is the biggest thing on a key,** because that is what the cashier's fingers look for.
-- **Finishing tears the ticket off in under a quarter of a second.** It runs over an empty ticket that already takes keys, and it is skipped when the system asks for less motion.
-- **Trouble with the printer has its own fixed place** beside the last order and shows one receipt at a time, so the item keys never move under a hand.
-- **On the website the receipt comes out of a slot beside the order.** On a phone it opens with a tap, because a slip that covers the keys would block the next order.
+The owner replaced the first design (green wall, awning, phone layout, receipt on screen) with a calmer one for laptops only.
+- **Grey floor, white buttons, one amber accent.** Amber means "this is it": the newest line, a waiting number, and Finish order. Red is only for errors. The colors of the food are the only other colors.
+- **The picture is what the eye finds first,** the letter is a small key cap in the corner.
+- **A photo replaces a drawing by its file name:** `src/renderer/pictures/photos/zinger.jpg`. No code changes. An item the owner adds later shows a paper bag until it has a photo.
+- **The number keys are one row in keyboard order,** and Remove last, Clear and Finish order sit under the order they change.
+- **Trouble with the printer has its own fixed place** and shows one receipt at a time, so the item buttons never move under a hand.
+- **The counter needs a window at least 1024 pixels wide.** Below that only "Open this on a laptop." shows and keys do nothing, but an order already started is kept.
+- **Everything scales with the window,** so 1366x768 and 1920x1080 show the same screen in two sizes. It also fits a browser window with its bars showing.
+- **Reprint on the website says that it has no printer,** because pretending to print would be false.
 
 ## Tests
 - **Printer trouble is tested on a small test page** (`tests/e2e/harness`) that shows the counter as the desktop app does, with a printer the test controls. It is never part of a build.

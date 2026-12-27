@@ -7,6 +7,7 @@ import { CounterSession } from '../../src/renderer/counter/session'
 
 /** A counter whose saves finish only when the test says so. */
 class SlowApi {
+  readonly kind = 'desktop'
   drafts: OrderDraft[] = []
   reprinted: string[] = []
   private pending: { resolve(): void; reject(error: Error): void }[] = []

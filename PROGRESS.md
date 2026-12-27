@@ -3,7 +3,7 @@
 Read SPEC.md, then DECISIONS.md, then this file. **Stopped after the counter screen, as the owner asked. Start the next part only when the owner asks.**
 
 ## Where it stands
-The counter screen works in the browser with sample sales: `npm run dev:web`. `npm run check` passes: typecheck, lint, 56 logic tests and 21 browser tests (laptop size, phone size, and printer trouble).
+The counter screen works in the browser with sample sales: `npm run dev:web`. It is for laptops only, with food pictures and no receipt on screen, as the owner decided after the first version. `npm run check` passes: typecheck, lint, 56 logic tests and 25 browser tests (1366x768, 1920x1080, and printer trouble).
 
 There are no other screens, no desktop app and no live website yet. No independent review has been done, because the owner asked for no agents in this part.
 
@@ -12,7 +12,7 @@ There are no other screens, no desktop app and no live website yet. No independe
 - `src/core`: types, order entry, keys, business day, reports, receipt and day end layout, ESC/POS bytes, checks, and `CounterService`, which holds the rules
 - `src/storage`: SQLite and IndexedDB behind `SalesStore`, both run by the same tests in `tests/unit/counter.test.ts`
 - `src/web`: 60 days of sample sales and the website's `CounterApi`
-- `src/renderer`: `startApp`, the shop sign, the counter screen and the receipt paper. `counter/session.ts` holds what each key does, without React
+- `src/renderer`: `startApp`, the header, the counter screen and the food pictures. `counter/session.ts` holds what each key does, without React
 - `npm run check`, run on GitHub by `check.yml`
 
 ## Written but never run

@@ -1,6 +1,6 @@
 # SPEC: the owner's brief
 
-Saved word for word from the owner's request. This file is the source of truth. Choices made where it is silent are in DECISIONS.md.
+The owner's request, word for word, with the owner's later decisions worked in and marked **(changed)**. This file is the source of truth. Choices made where it is silent are in DECISIONS.md.
 
 Build an offline point of sale app for a very busy fast food counter, from an empty repository to a finished product. I built one for a real client and lost the code. This is a fresh rebuild, for restaurants like his and for my portfolio.
 
@@ -22,7 +22,7 @@ You are the architect and lead, on Claude Opus 5.6 at medium effort. You own SPE
 - backend-engineer | model: claude-opus-5-6 | effort: high
   Order logic, storage, reports, printing, backup, Electron main process.
 - frontend-designer | model: claude-opus-5-6 | effort: medium
-  Screens, design, keyboard and mouse use, phone layout, the website. Checks its own screenshots.
+  Screens, design, keyboard and mouse use, the website. Checks its own screenshots.
 - tester | model: claude-sonnet-5-6 | effort: high
   Writes and runs the tests, uses the app like a hurried cashier, and tries to break it. Changes only test files and reports bugs to you.
 - reviewer | model: claude-opus-5-6 | effort: high | read-only tools
@@ -63,12 +63,19 @@ The customer says the order. The cashier enters it, presses Enter, and a small r
 - Sales are stored behind one interface with two versions: SQLite for the desktop app and IndexedDB for the live website. The same test suite runs against both.
 - Money is whole rupees, stored as integers.
 
+## SCREEN SIZE (changed)
+- Laptop only. Design for 1366x768 and 1920x1080. There are no phone or tablet layouts.
+- On a small screen, show only a note: "Open this on a laptop."
+
 ## COUNTER SCREEN
+- **(changed)** Speed first: cashiers with a queue must punch orders by keyboard or mouse without thinking. Add no new options.
+- **(changed)** Each item button shows a picture of the food, its name, price and a small keyboard letter. The pictures are original, consistent SVG drawings, never downloaded images. Replacing one with a real photo later must be easy.
 - Items: special burger (S), egg burger (E), plain burger (P), zinger (Z), roll (R), broast (B), chips (F), cold drink (C). Use sample prices.
 - A letter adds one item. A number before it sets the quantity, so "2 Z C Enter" sells two zingers and a cold drink.
 - Every action also works by mouse, with large buttons. Keys are shown on the buttons.
 - Backspace removes the last line. Escape clears the order. One key reprints the last receipt.
 - After Enter: save the sale, print, and show an empty order at once. Printing never blocks the next order.
+- **(changed)** The receipt is never shown on screen, on the desktop app or the website. After Enter there is only a small "Order saved" line, Reprint, and the printer error message.
 
 ## RECEIPT
 - 58 or 80 millimetre paper, chosen in settings.
@@ -93,12 +100,14 @@ The customer says the order. The cashier enters it, presses Enter, and a small r
 Tables, delivery, customer credit, stock, user accounts, online payment, tax.
 
 ## LIVE WEBSITE
-- The same screens on GitHub Pages, with 60 days of sample sales, data kept in the visitor's browser, and the receipt shown on screen as paper instead of printed.
+- The same screens on GitHub Pages, with 60 days of sample sales and data kept in the visitor's browser. **(changed)** No receipt preview: the website saves the order and does not print.
 - Use an invented restaurant name and logo. Never mention my real client.
-- It must look good and work on a phone, because clients will open it there.
+- **(changed)** It is for laptops, like the app. A phone shows only the note "Open this on a laptop."
+- **(changed)** The website says "Sample data. Your orders stay in this browser." Do not use the word "demo".
 
 ## DESIGN
 Give it its own look, suited to a hot, noisy fast food counter: large type, strong contrast, readable at arm's length. Avoid the generic dashboard template look. Make visuals look better.
+- **(changed)** Calm: a neutral background and one accent color, no striped awning. The current order and its total are large and clear. Red is kept for errors.
 
 ## GIT AND GITHUB
 - The repository owner must be CodeWithHamzaa, my personal account, never Abdul-Hameed-ISSM. A wrong owner is the one reason to stop.
@@ -114,8 +123,8 @@ Give it its own look, suited to a hot, noisy fast food counter: large type, stro
 - Tests cover: totals and quantities, a price change not altering old sales, cancelled orders left out of every report, a sale at 1 in the morning, month boundaries, printer failure then reprint, the app killed right after Enter with the sale still there, backup then restore, and a full order using only the keyboard.
 - Receipt bytes are checked against saved samples for both paper widths.
 - The Windows installer builds on GitHub Actions, the installed app starts there, and it can be downloaded from a GitHub release.
-- The live website opens and a full order works on it at phone size.
-- You have looked at screenshots of every screen on desktop and phone size and fixed what looked wrong.
+- The live website opens and a full order works on it at laptop size. **(changed)**
+- You have looked at screenshots of every screen at 1366x768 and 1920x1080 **(changed)** and fixed what looked wrong.
 - The reviewer's final report has no open missing requirement or real bug.
 
 Be ambitious within this scope: empty states, error messages and keyboard focus finished properly, not extra features. At the end, give me the live link, the download link, the check output, screenshots, two honest resume lines, what you could not test, and a short checklist for a real laptop with a real receipt printer.
