@@ -80,9 +80,9 @@ The customer says the order. The cashier enters it, presses Enter, and a small r
 ## RECEIPT
 - 58 or 80 millimetre paper, chosen in settings.
 - Order number (restarts each business day), date and time, items with quantity and price, total, then the restaurant's name, phone and a short thank you line at the bottom.
-- **(changed)** Made for the rush: black and white, small (about 4 to 5 inches long for a usual order), and the kitchen reads the order at one look without asking. Quantity and item are printed large, and the total is large below them.
-- **(changed)** One slip for each kitchen counter. The burger, roll and pizza counters stand apart, so an order for two or three counters prints that many slips, cut between them, and an order for one counter prints one. Which counter makes an item is set with the item in Settings.
-- **(changed)** A line in Urdu under the total asks customers to wait, 25 minutes by default, so nobody argues at the counter. The time is chosen in Settings. Item names and numbers stay in English.
+- **(changed)** Paper is saved: each item and its price share one line, and the second slip has only its own items. Made for the rush: black and white, small (about 3 to 4 inches long for a usual order), and the kitchen reads the order at one look without asking. Quantity and item are printed large, and the total is large below them. The counter and order number are small, on one line at the top. The restaurant's own picture, chosen in Settings, lies faintly behind the order and never touches a letter.
+- **(changed)** There are two counters, Counter 1 and Counter 2. An order for both prints a slip for each, and an order for one prints one slip. The cut between slips is partial, so they hang together until pulled apart. Which counter makes an item is set with the item in Settings.
+- **(changed)** A small line in Urdu at the foot of the first slip asks customers to wait, 25 minutes by default, so nobody argues at the counter. The time is chosen in Settings. Item names and numbers stay in English.
 - If the printer is off or out of paper, the sale stays saved, a clear message shows, and the receipt can be reprinted.
 
 ## CANCELLED ORDERS

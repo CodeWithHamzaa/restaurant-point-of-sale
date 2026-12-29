@@ -1,5 +1,6 @@
+import { STATIONS } from './defaults'
 import { MAX_QTY, orderTotal } from './order'
-import type { MenuItem, OrderDraft, Settings } from './types'
+import type { MenuItem, OrderDraft, PaperImage, Settings } from './types'
 import { WAIT_LINES } from './urduLines'
 
 /** An error whose message is written for the person at the counter. */
@@ -38,9 +39,18 @@ export function newItemId(name: string, items: readonly MenuItem[]): string {
   return id
 }
 
-/** 'rolls' and 'Rolls' are one counter, or they would print two slips. */
-const knownSpelling = (station: string, items: readonly MenuItem[]): string =>
-  items.find((item) => item.station.toLowerCase() === station.toLowerCase())?.station ?? station
+/** The largest side of the picture behind the order, in dots, 8 to a millimetre. It fits both papers. */
+export const PICTURE_SIZE = 320
+
+/** The dots go straight to the printer, so a wrong count would come out as pages of rubbish. */
+function checkPicture(picture: PaperImage | null): PaperImage | null {
+  if (picture === null) return null
+  const { bytesWide, height, bits } = picture
+  const sizes = Number.isSafeInteger(bytesWide) && Number.isSafeInteger(height) && bytesWide > 0 && height > 0 && bytesWide * 8 <= PICTURE_SIZE && height <= PICTURE_SIZE
+  const letters = 4 * Math.ceil((bytesWide * height) / 3)
+  if (!sizes || typeof bits !== 'string' || bits.length !== letters || !/^[A-Za-z0-9+/]*={0,2}$/.test(bits)) throw new UserError('This picture cannot be printed. Choose another one.')
+  return { text: '[picture]', bytesWide, height, bits }
+}
 
 export function checkItem(item: MenuItem, others: readonly MenuItem[]): MenuItem {
   const name = printableText(item.name, 'The item name', 40, true)
@@ -52,10 +62,10 @@ export function checkItem(item: MenuItem, others: readonly MenuItem[]): MenuItem
   const visible = others.filter((other) => other.id !== item.id && !other.hidden)
   const holder = visible.find((other) => key !== '' && other.key === key)
   if (holder && !item.hidden) throw new UserError(`${key} is already the key for ${holder.name}. Choose another letter.`)
-  const station = printableText(item.station, 'The kitchen counter', 16, false)
+  if (item.station !== '' && !STATIONS.includes(item.station)) throw new UserError('Choose one of the counters in the list.')
   if (!item.id) throw new UserError('This item has no id.')
   const position = Number.isSafeInteger(item.position) ? item.position : 0
-  return { id: item.id, name, price: item.price, key, hidden: Boolean(item.hidden), position, station: knownSpelling(station, others) }
+  return { id: item.id, name, price: item.price, key, hidden: Boolean(item.hidden), position, station: item.station }
 }
 
 export function checkSettings(settings: Settings): Settings {
@@ -71,6 +81,7 @@ export function checkSettings(settings: Settings): Settings {
     paperWidth,
     dayStartMinutes,
     waitMinutes,
+    picture: checkPicture(settings.picture),
     printerName: String(settings.printerName),
     backupFolder: String(settings.backupFolder),
   }

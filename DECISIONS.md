@@ -29,13 +29,16 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 
 ## Receipt
 - **A repeat print says REPRINT at the top,** so one order is not cooked twice. The first slip that really comes out has no mark, and every later one has it, whatever failed in between.
-- **Items, quantities and the total are double size, prices are small.** The kitchen needs what and how many. The price of each item sits in one small line below it.
+- **Items, quantities and the total are double size, and the item's price is small on the same line.** The kitchen needs what and how many. A name too long for that is printed narrower before it takes a second line.
+- **The second slip has only its own items.** The total, the waiting line, the picture and the phone are on the first.
 - **The width comes from the paper roll** (58 or 80 millimetres, about 2.3 or 3.1 inches). The length grows with the order, so no paper is wasted.
-- **Each slip names its kitchen counter first,** then the order number, "Slip 1 of 2", its own items, and the total of the whole order, marked as the total of all slips.
+- **The first line is small: the counter on the left, the order number on the right.** The next has the date, and "1 of 2" when there are two slips. Then come the slip's own items.
 - **An item without a counter of its own joins the first slip.** Cold drink starts that way, so a drink alone never adds a slip.
 - **The counter is looked up when the slip prints,** so a reprint goes where the item is made today.
 - **All slips of an order are one print job.** If the paper runs out half way, printing again gives all of them.
-- **The Urdu line is printed as a drawing,** because receipt printers have no Urdu letters. `scripts/urdu-lines.mjs` draws it once for each waiting time (10 to 60 minutes) in Noto Nastaliq Urdu (open license), so the app needs no Urdu font.
+- **The Urdu line is printed as a drawing,** because receipt printers have no Urdu letters. `scripts/receipt-art.mjs` draws it once for each waiting time (10 to 60 minutes) in Noto Nastaliq Urdu (open license), so the app needs no Urdu font.
+- **The picture is turned into faint dots in Settings,** at most 40 by 40 millimetres, and kept with the settings. The photo itself is never stored or put in the code.
+- **With a picture, the whole slip is sent as dots,** because a printer cannot put its own letters over a picture. White is kept around every letter. Without a picture the printer's own letters are used, which is faster on a slow cable.
 - **Names use English letters and numbers.** Cheap receipt printers have no Urdu letters, so Settings refuses them with a clear message instead of printing question marks.
 - **The receipt shows the calendar date and time,** also after midnight. The business day is used in reports.
 

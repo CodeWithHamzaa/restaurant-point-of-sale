@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { STATIONS } from '../../core/defaults'
 import { amount } from '../../core/money'
 import type { CounterApi, MenuItem } from '../../core/types'
 import { newItemId } from '../../core/validate'
@@ -22,7 +23,6 @@ function ItemForm({ item, items, save, close }: ItemFormProps) {
   const [key, setKey] = useState(item?.key ?? '')
   const [station, setStation] = useState(item?.station ?? '')
   const [error, setError] = useState<string | null>(null)
-  const stations = [...new Set(items.map((other) => other.station))].filter((name) => name !== '')
   const taken = new Set(items.filter((other) => other.id !== item?.id && !other.hidden).map((other) => other.key))
   const submit = async () => {
     const digits = price.replace(/[\s,]/g, '')
@@ -69,14 +69,14 @@ function ItemForm({ item, items, save, close }: ItemFormProps) {
           <p className="field-help">Letters used by other items are left out.</p>
         </div>
         <div className="field">
-          <label htmlFor="item-station">Kitchen counter</label>
-          <input id="item-station" list="stations" autoComplete="off" value={station} onChange={(event) => setStation(event.target.value)} />
-          <datalist id="stations">
-            {stations.map((name) => (
-              <option key={name} value={name} />
+          <label htmlFor="item-station">Counter</label>
+          <select id="item-station" value={station} onChange={(event) => setStation(event.target.value)}>
+            <option value="">Any, no slip of its own</option>
+            {STATIONS.map((name) => (
+              <option key={name}>{name}</option>
             ))}
-          </datalist>
-          <p className="field-help">Each counter in an order gets its own slip. Leave it empty if the item needs no slip of its own.</p>
+          </select>
+          <p className="field-help">An order for both counters prints a slip for each.</p>
         </div>
         {item && <p className="field-help">Old sales keep their old name and price.</p>}
         {error !== null && (
@@ -122,7 +122,7 @@ export function ItemList({ api, items, onItems }: { api: CounterApi; items: read
           <thead>
             <tr>
               <th colSpan={2}>Item</th>
-              <th>Kitchen counter</th>
+              <th>Counter</th>
               <th>Letter</th>
               <th className="num">Price</th>
               <th>

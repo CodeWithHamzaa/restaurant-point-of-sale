@@ -16,7 +16,7 @@ There is no desktop app and no live website yet. The reviewer has checked phase 
   - `src/renderer/counter`, where `session.ts` holds what each key does, without React
 - **Phase 2: receipt, cancelled orders, reports and settings**
   - `src/renderer/App.tsx` (navigation), `orders/`, `reports/`, `settings/`, with shared `Dialog`, `Stepper` and `useData`
-  - The receipt in large type, and one slip for each kitchen counter (`slipsOf` in `src/core/receipt.ts`)
+  - The receipt in large type, and one slip for each of the two counters (`slipsOf` in `src/core/receipt.ts`)
   - Receipt bytes saved in `tests/golden` for both paper widths
   - Printer choice and test print show when `api.desktop` exists. Only the test page provides it so far
 

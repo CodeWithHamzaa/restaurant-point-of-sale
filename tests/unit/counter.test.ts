@@ -14,7 +14,7 @@ function line(key: string, qty = 1): SaleLine {
   return { itemId: item.id, name: item.name, price: item.price, qty }
 }
 
-const heading = (paper: Paper | undefined) => paper?.lines.find((l) => /^(REPRINT|Order \d+)$/.test(l.text))?.text
+const heading = (paper: Paper | undefined) => paper?.lines.find((l) => /^REPRINT$|Order \d+$/.test(l.text))?.text.replace(/^Counter \d +/, '')
 
 describe.each(STORES)('the counter on $name', ({ make }) => {
   let shelf: Shelf
@@ -123,17 +123,17 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     await counter.printsDone()
     const slip = printed.at(-1)?.lines.map((l) => l.text.trim().replace(/\s+/g, ' '))
     expect(slip).toContain('1 Zinger')
-    expect(slip).toContain('480 each 480')
+    expect(printed.at(-1)?.lines.find((l) => l.text === '1 Zinger')?.end).toBe('480')
     expect((await counter.dayReport('2026-03-14')).total).toBe(480)
   })
 
-  it('prints one slip for each kitchen counter, also after an item moves to another one', async () => {
+  it('prints one slip for each counter, also after an item moves to another one', async () => {
     const roll = (await store.listItems()).find((i) => i.id === 'roll')
     if (!roll) throw new Error('no roll')
     await sell(line('Z'), line('R'))
     await counter.printsDone()
-    await counter.saveItem({ ...roll, station: 'burgers' })
-    expect((await store.listItems()).find((i) => i.id === 'roll')?.station).toBe('Burgers')
+    await counter.saveItem({ ...roll, station: 'Counter 1' })
+    expect((await store.listItems()).find((i) => i.id === 'roll')?.station).toBe('Counter 1')
     await counter.reprintLast()
     await counter.printsDone()
     expect(printed.map((paper) => paper.lines.filter((l) => l.cut).length)).toEqual([1, 0])
