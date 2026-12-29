@@ -276,3 +276,18 @@ test('no screen spills over the window', async ({ page }) => {
   await type(page, 'F4')
   expect(await spill()).toEqual(fits)
 })
+
+test('a key pressed the moment the counter appears is not lost', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('.counter')) return
+      observer.disconnect()
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', cancelable: true }))
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', code: 'F2', cancelable: true }))
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Orders of the day' })).toBeVisible()
+  await page.keyboard.press('F1')
+  await expect(page.getByRole('region', { name: 'Order' }).getByRole('listitem')).toHaveText([/1\s*Zinger\s*480/])
+})

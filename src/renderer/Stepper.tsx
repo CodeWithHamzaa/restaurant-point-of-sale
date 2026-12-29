@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffectEvent, useLayoutEffect } from 'react'
 import { dialogIsOpen } from './Dialog'
 
 const Arrow = ({ flip }: { flip?: boolean }) => (
@@ -23,7 +23,7 @@ export function Stepper({ unit, label, back, forward }: StepperProps) {
     if (event.key === 'ArrowLeft') back?.()
     else if (event.key === 'ArrowRight') forward?.()
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => step(event)
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

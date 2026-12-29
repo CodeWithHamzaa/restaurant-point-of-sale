@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { businessDayOf } from '../core/businessDay'
 import type { CounterApi, StartData } from '../core/types'
 import { dialogIsOpen } from './Dialog'
@@ -53,7 +53,8 @@ export function App({ api, start, session }: { api: CounterApi; start: StartData
     event.stopImmediatePropagation()
     if (!event.repeat && target !== place.screen) go(target)
   })
-  useEffect(() => {
+  // Before the screen is painted, so a key pressed the moment it appears is not lost.
+  useLayoutEffect(() => {
     const listener = (event: KeyboardEvent) => onKeyDown(event)
     window.addEventListener('keydown', listener, true)
     return () => window.removeEventListener('keydown', listener, true)

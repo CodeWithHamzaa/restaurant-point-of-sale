@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { addDays, dayLabel, timeLabel } from '../../core/businessDay'
 import { amount, rupees } from '../../core/money'
 import { lineTotal } from '../../core/order'
@@ -76,7 +76,7 @@ export function OrdersScreen({ api, session, today, firstDay, newest }: OrdersPr
     else return
     event.preventDefault()
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const listener = (event: KeyboardEvent) => onKeyDown(event)
     window.addEventListener('keydown', listener)
     return () => window.removeEventListener('keydown', listener)
