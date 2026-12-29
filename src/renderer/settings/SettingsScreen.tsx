@@ -19,10 +19,11 @@ const HOURS = Array.from({ length: 13 }, (_, h) => h * 60)
 const startLabel = (minutes: number): string => (minutes === 0 ? 'Midnight' : hourLabel(minutes))
 
 /** Keeps what is being typed, and saves on Enter or on leaving the field. */
-function TextField({ id, value, save }: { id: Field; value: string; save: (text: string) => Promise<Settings | null> }) {
+function TextField({ id, value, forget, save }: { id: Field; value: string; forget: () => void; save: (text: string) => Promise<Settings | null> }) {
   const [text, setText] = useState(value)
   const keep = async () => {
-    if (text === value) return
+    // Back to what is stored: nothing to save, and an older complaint no longer holds.
+    if (text === value) return forget()
     const saved = await save(text)
     // Shows the text as it was stored, tidied, unless the person has typed on.
     if (saved) setText((now) => (now === text ? String(saved[id]) : now))
@@ -86,9 +87,10 @@ interface SettingsProps {
   items: readonly MenuItem[]
   onSettings: (settings: Settings) => void
   onItems: (items: MenuItem[]) => void
+  onSaving: (save: Promise<boolean>) => void
 }
 
-export function SettingsScreen({ api, settings, items, onSettings, onItems }: SettingsProps) {
+export function SettingsScreen({ api, settings, items, onSettings, onItems, onSaving }: SettingsProps) {
   const [answers, setAnswers] = useState<Answers>({})
   const [asking, setAsking] = useState(false)
   /** The settings as last stored. Saves run one after another from here, so a quick second change cannot undo the first. */
@@ -100,7 +102,7 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems }: Se
     stored.current = saving.catch(() => before)
     const answer = (result: { problem: string } | 'saved') =>
       setAnswers((old) => ({ ...Object.fromEntries(Object.entries(old).filter(([, other]) => other !== 'saved')), [field]: result }))
-    return saving.then(
+    const done = saving.then(
       (saved) => {
         onSettings(saved)
         answer('saved')
@@ -111,7 +113,10 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems }: Se
         return null
       },
     )
+    onSaving(done.then((saved) => saved !== null))
+    return done
   }
+  const forget = (id: Field) => () => setAnswers((old) => (old[id] === undefined || old[id] === 'saved' ? old : { ...old, [id]: undefined }))
   const problemOf = (id: Field): string | null => {
     const answer = answers[id]
     return answer === undefined || answer === 'saved' ? null : answer.problem
@@ -138,8 +143,8 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems }: Se
       <ItemList api={api} items={items} onItems={onItems} />
       <section className="panel settings-shop" aria-label="Restaurant">
         <h2 className="panel-title">Restaurant</h2>
-        {field('restaurantName', 'Name', <TextField id="restaurantName" value={settings.restaurantName} save={(text) => save({ restaurantName: text }, 'restaurantName')} />)}
-        {field('phone', 'Phone', <TextField id="phone" value={settings.phone} save={(text) => save({ phone: text }, 'phone')} />, 'Both are printed at the bottom of the receipt.')}
+        {field('restaurantName', 'Name', <TextField id="restaurantName" value={settings.restaurantName} forget={forget('restaurantName')} save={(text) => save({ restaurantName: text }, 'restaurantName')} />)}
+        {field('phone', 'Phone', <TextField id="phone" value={settings.phone} forget={forget('phone')} save={(text) => save({ phone: text }, 'phone')} />, 'Both are printed at the bottom of the receipt.')}
         {field(
           'dayStartMinutes',
           'Business day starts at',

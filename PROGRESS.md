@@ -5,7 +5,7 @@ Read SPEC.md, then DECISIONS.md, then this file. **Start the next phase only whe
 ## Where it stands
 All four screens work in the browser with sample sales: `npm run dev:web`. Counter (F1), Orders (F2), Reports (F3) and Settings (F4). `npm run check` runs typecheck, lint, the logic tests and the browser tests (1366x768, 1920x1080, and a desktop test page with a pretend printer).
 
-There is no desktop app and no live website yet.
+There is no desktop app and no live website yet. The reviewer has checked phase 1 (order logic, storage and the counter screen) and phase 2 (receipt, cancelled orders, reports and settings). Its six findings are fixed and tested.
 
 ## Done
 - SPEC.md, the five agents, DECISIONS.md
@@ -32,7 +32,7 @@ There is no desktop app and no live website yet.
   - `--smoke-test=<json path>` in the packaged app, `vitest.windows.config.ts` and `tests/windows/spooler.test.ts` (queue "Counter Test", port 9100)
   - Settings: backup folder, back up now, last backup, restore (the `DesktopApi` type has the calls, the screen does not show them yet)
   - The test that kills the app right after Enter
-- [ ] **Phase 4: live website, README, CLAUDE.md, final review of everything, including phase 1**
+- [ ] **Phase 4: live website, README, CLAUDE.md, final review of everything**
 
 ## Known unknowns
 - The GitHub Pages source setting cannot be read from the cloud session. The first deploy will show whether it accepts GitHub Actions.

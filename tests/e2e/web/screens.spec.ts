@@ -207,6 +207,40 @@ test('saves restaurant settings on leaving a field, and keeps them after a reloa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bijli Burger')
 })
 
+test('a refused setting explains itself, also when a function key leaves the screen', async ({ page }) => {
+  await type(page, 'F4')
+  const name = page.getByLabel('Name', { exact: true })
+  await name.fill('')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('alert')).toContainText('is empty')
+  await name.fill('Bijli Burger')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  await name.fill('بجلی')
+  await page.keyboard.press('F1')
+  await expect(page.getByRole('alert')).toContainText('cannot print')
+  await expect(name).toHaveValue('بجلی')
+  await page.keyboard.press('F1')
+  await expect(page.getByRole('region', { name: 'Order' })).toBeVisible()
+})
+
+test('two tabs open together, and one starting again does not break the other', async ({ browser }) => {
+  const context = await browser.newContext()
+  const [one, two] = [await context.newPage(), await context.newPage()]
+  await Promise.all([one.goto('/'), two.goto('/')])
+  for (const tab of [one, two]) await expect(tab.getByRole('region', { name: 'Order' })).toContainText('Next order')
+  await type(one, 'F4')
+  await one.getByRole('button', { name: 'Start again with new sample data' }).click()
+  const reloaded = two.waitForEvent('load')
+  await one.getByRole('button', { name: 'Start again', exact: true }).click()
+  await reloaded
+  await expect(two.getByRole('region', { name: 'Order' })).toContainText('Next order')
+  await type(two, 'z Enter')
+  await expect(status(two, 'saved')).toBeVisible()
+  await context.close()
+})
+
 test('two quick changes to the settings are both kept', async ({ page }) => {
   await type(page, 'F4')
   await page.getByLabel('Phone').fill('0321  7654321')

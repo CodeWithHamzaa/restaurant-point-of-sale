@@ -46,6 +46,17 @@ test('a receipt that did not print follows to the other screens, and goes when i
   await expect(alert).toHaveCount(0)
 })
 
+test('does not call an order unprinted when only a further copy failed', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Order' })).toContainText('Next order')
+  await page.keyboard.press('z')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Order 1 saved')).toBeVisible()
+  await setPrinter(page, { ok: false, problem: 'offline' })
+  await page.keyboard.press('/')
+  await expect(page.getByRole('alert')).toContainText('Order 1 was not printed again.')
+})
+
 test('prints the day end, and says what is wrong when it cannot', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('region', { name: 'Order' })).toContainText('Next order')

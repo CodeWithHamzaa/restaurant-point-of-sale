@@ -34,11 +34,16 @@ export function App({ api, start, session }: { api: CounterApi; start: StartData
   const [items, setItems] = useState(start.items)
   const [place, setPlace] = useState<Place>({ screen: 'counter', today: start.today })
   const page = useRef<HTMLDivElement>(null)
+  /** A settings change on its way to the store. False means it was refused. */
+  const saving = useRef<Promise<boolean> | null>(null)
 
   const go = (screen: Screen, day?: string) => {
     // Leaving a field saves it, also when a function key changes the screen.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    setPlace({ screen, today: businessDayOf(Date.now(), settings.dayStartMinutes), day })
+    const open = () => setPlace({ screen, today: businessDayOf(Date.now(), settings.dayStartMinutes), day })
+    // A refused value keeps the person on Settings once, so they see why. The next press leaves.
+    if (saving.current) void saving.current.then((ok) => ok && open())
+    else open()
   }
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (dialogIsOpen() || event.ctrlKey || event.altKey || event.metaKey) return
@@ -53,6 +58,12 @@ export function App({ api, start, session }: { api: CounterApi; start: StartData
     window.addEventListener('keydown', listener, true)
     return () => window.removeEventListener('keydown', listener, true)
   }, [])
+  const onSaving = (save: Promise<boolean>) => {
+    saving.current = save
+    void save.then(() => {
+      if (saving.current === save) saving.current = null
+    })
+  }
   // The keyboard follows to the new screen, unless a field there already took the focus.
   useEffect(() => {
     if (place.screen !== 'counter' && !page.current?.contains(document.activeElement)) page.current?.focus()
@@ -68,7 +79,7 @@ export function App({ api, start, session }: { api: CounterApi; start: StartData
         <div className="page" ref={page} tabIndex={-1}>
           {place.screen === 'orders' && <OrdersScreen api={api} session={session} today={place.today} firstDay={place.day ?? place.today} newest={last?.id ?? ''} />}
           {place.screen === 'reports' && <ReportsScreen api={api} today={place.today} newest={last?.id ?? ''} showOrders={(day) => go('orders', day)} />}
-          {place.screen === 'settings' && <SettingsScreen api={api} settings={settings} items={items} onSettings={setSettings} onItems={setItems} />}
+          {place.screen === 'settings' && <SettingsScreen api={api} settings={settings} items={items} onSettings={setSettings} onItems={setItems} onSaving={onSaving} />}
           {unprinted.length > 0 && (
             <div className="page-trouble">
               <Unprinted receipts={unprinted} session={session} />

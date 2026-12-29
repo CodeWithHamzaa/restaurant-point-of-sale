@@ -9,7 +9,8 @@ export function Unprinted({ receipts, session }: { receipts: readonly UnprintedR
     <div className="unprinted" role="alert">
       <p>
         <strong>
-          Order {first.orderNo} saved, not printed.{receipts.length > 1 && ` ${receipts.length - 1} more waiting.`}
+          {first.reprint ? `Order ${first.orderNo} was not printed again.` : `Order ${first.orderNo} saved, not printed.`}
+          {receipts.length > 1 && ` ${receipts.length - 1} more waiting.`}
         </strong>{' '}
         {WHAT_TO_DO[first.problem]}
       </p>

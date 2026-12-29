@@ -6,6 +6,8 @@ import type { CounterApi, PrintEvent, PrintProblem, Sale } from '../../core/type
 export interface UnprintedReceipt {
   saleId: string
   orderNo: number
+  /** The kitchen already has a slip, and only a further copy failed. */
+  reprint: boolean
   problem: PrintProblem
   trying: boolean
 }
@@ -135,14 +137,14 @@ export class CounterSession {
     }
   }
 
-  private printed({ subject, result }: PrintEvent): void {
+  private printed({ subject, result, reprint }: PrintEvent): void {
     if (subject.kind !== 'receipt') return
     const { saleId, orderNo } = subject
     if (result.ok) {
       this.set({ unprinted: this.state.unprinted.filter((r) => r.saleId !== saleId) })
       return
     }
-    const entry: UnprintedReceipt = { saleId, orderNo, problem: result.problem, trying: false }
+    const entry: UnprintedReceipt = { saleId, orderNo, reprint, problem: result.problem, trying: false }
     const known = this.state.unprinted.some((r) => r.saleId === saleId)
     this.set({ unprinted: known ? this.state.unprinted.map((r) => (r.saleId === saleId ? entry : r)) : [...this.state.unprinted, entry] })
   }

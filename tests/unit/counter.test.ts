@@ -220,6 +220,57 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     expect(slips).toEqual(['Order 1', 'Order 3'])
   })
 
+  it('marks every slip after the first that came out, whatever failed in between', async () => {
+    const first = () => printed.map((paper) => paper.lines[0]?.text)
+    await sell(line('Z'))
+    await counter.printsDone()
+    printer = { ok: false, problem: 'offline' }
+    await counter.reprintLast()
+    await counter.printsDone()
+    expect(events.at(-1)).toMatchObject({ result: { ok: false }, reprint: true })
+    printer = { ok: true }
+    await counter.reprintLast()
+    await counter.printsDone()
+    expect(first()).toEqual(['Order 1', 'REPRINT'])
+  })
+
+  it('leaves the only copy unmarked when it was asked for before the first try had failed', async () => {
+    const slips: (string | undefined)[] = []
+    const tries: PrintResult[] = [{ ok: false, problem: 'offline' }, { ok: true }, { ok: true }]
+    const slow = new CounterService(store, {
+      print: async (paper) => {
+        const result = tries.shift() ?? { ok: true }
+        if (result.ok) slips.push(paper.lines[0]?.text)
+        return result
+      },
+    })
+    await slow.finishOrder({ id: randomUUID(), lines: [line('Z')] })
+    await slow.reprintLast()
+    await slow.reprintLast()
+    await slow.printsDone()
+    expect(slips).toEqual(['Order 1', 'REPRINT'])
+  })
+
+  it('says nothing about the printer when the order was cancelled during the attempt', async () => {
+    let fail = () => {}
+    let started = () => {}
+    const printing = new Promise<void>((resolve) => (started = resolve))
+    const slow = new CounterService(store, {
+      print: () => {
+        started()
+        return new Promise((resolve) => (fail = () => resolve({ ok: false, problem: 'offline' })))
+      },
+    })
+    const heard: PrintEvent[] = []
+    slow.onPrint((event) => heard.push(event))
+    const sale = await slow.finishOrder({ id: randomUUID(), lines: [line('Z')] })
+    await printing
+    await slow.cancelSale(sale.id)
+    fail()
+    await slow.printsDone()
+    expect(heard).toEqual([])
+  })
+
   it('refuses to print a cancelled order, or a receipt when there is none', async () => {
     await expect(counter.reprintLast()).rejects.toThrow('no receipt')
     const sale = await sell(line('Z'))
