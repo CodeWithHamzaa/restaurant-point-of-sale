@@ -14,6 +14,8 @@ function line(key: string, qty = 1): SaleLine {
   return { itemId: item.id, name: item.name, price: item.price, qty }
 }
 
+const heading = (paper: Paper | undefined) => paper?.lines.find((l) => /^(REPRINT|Order \d+)$/.test(l.text))?.text
+
 describe.each(STORES)('the counter on $name', ({ make }) => {
   let shelf: Shelf
   let store: Awaited<ReturnType<Shelf['open']>>
@@ -125,6 +127,18 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     expect((await counter.dayReport('2026-03-14')).total).toBe(480)
   })
 
+  it('prints one slip for each kitchen counter, also after an item moves to another one', async () => {
+    const roll = (await store.listItems()).find((i) => i.id === 'roll')
+    if (!roll) throw new Error('no roll')
+    await sell(line('Z'), line('R'))
+    await counter.printsDone()
+    await counter.saveItem({ ...roll, station: 'burgers' })
+    expect((await store.listItems()).find((i) => i.id === 'roll')?.station).toBe('Burgers')
+    await counter.reprintLast()
+    await counter.printsDone()
+    expect(printed.map((paper) => paper.lines.filter((l) => l.cut).length)).toEqual([1, 0])
+  })
+
   it('leaves cancelled orders out of every report but keeps them in the records', async () => {
     await sell(line('Z'))
     const wrong = await sell(line('B', 3))
@@ -177,10 +191,10 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     await counter.printsDone()
     expect(events.at(-1)).toMatchObject({ result: { ok: true }, reprint: false })
     expect(printed).toHaveLength(1)
-    expect(printed[0]?.lines[0]?.text).toBe('Order 1')
+    expect(heading(printed[0])).toBe('Order 1')
     await counter.reprintLast()
     await counter.printsDone()
-    expect(printed[1]?.lines[0]?.text).toBe('REPRINT')
+    expect(heading(printed[1])).toBe('REPRINT')
   })
 
   it('does not wait for the printer, and prints in order', async () => {
@@ -190,7 +204,7 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     const slow = new CounterService(store, {
       print: async (paper) => {
         await stuck
-        order.push(paper.lines[0]?.text ?? '')
+        order.push(heading(paper) ?? '')
         return { ok: true }
       },
     })
@@ -209,7 +223,7 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     const slow = new CounterService(store, {
       print: async (paper) => {
         await stuck
-        slips.push(paper.lines[0]?.text ?? '')
+        slips.push(heading(paper) ?? '')
         return { ok: true }
       },
     })
@@ -223,7 +237,7 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
   })
 
   it('marks every slip after the first that came out, whatever failed in between', async () => {
-    const first = () => printed.map((paper) => paper.lines[0]?.text)
+    const first = () => printed.map((paper) => heading(paper))
     await sell(line('Z'))
     await counter.printsDone()
     printer = { ok: false, problem: 'offline' }
@@ -242,7 +256,7 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     const slow = new CounterService(store, {
       print: async (paper) => {
         const result = tries.shift() ?? { ok: true }
-        if (result.ok) slips.push(paper.lines[0]?.text)
+        if (result.ok) slips.push(heading(paper))
         return result
       },
     })

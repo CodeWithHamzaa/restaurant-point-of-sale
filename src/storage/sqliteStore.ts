@@ -11,7 +11,7 @@ const SCHEMA = `
   CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL) STRICT;
   CREATE TABLE items (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, price INTEGER NOT NULL CHECK (price >= 0),
-    key TEXT NOT NULL, hidden INTEGER NOT NULL, position INTEGER NOT NULL
+    key TEXT NOT NULL, hidden INTEGER NOT NULL, position INTEGER NOT NULL, station TEXT NOT NULL
   ) STRICT;
   CREATE TABLE sales (
     seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, order_no INTEGER NOT NULL,
@@ -77,7 +77,7 @@ export class SqliteStore implements SalesStore {
   }
 
   async listItems(): Promise<MenuItem[]> {
-    const rows = this.db.prepare('SELECT id, name, price, key, hidden, position FROM items ORDER BY position, id').all() as ItemRow[]
+    const rows = this.db.prepare('SELECT id, name, price, key, hidden, position, station FROM items ORDER BY position, id').all() as ItemRow[]
     return rows.map((row) => ({ ...row, hidden: row.hidden === 1 }))
   }
 
@@ -88,8 +88,8 @@ export class SqliteStore implements SalesStore {
   private putItem(item: MenuItem): void {
     this.db
       .prepare(
-        `INSERT INTO items (id, name, price, key, hidden, position) VALUES (@id, @name, @price, @key, @hidden, @position)
-         ON CONFLICT (id) DO UPDATE SET name = excluded.name, price = excluded.price, key = excluded.key, hidden = excluded.hidden, position = excluded.position`,
+        `INSERT INTO items (id, name, price, key, hidden, position, station) VALUES (@id, @name, @price, @key, @hidden, @position, @station)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name, price = excluded.price, key = excluded.key, hidden = excluded.hidden, position = excluded.position, station = excluded.station`,
       )
       .run({ ...item, hidden: item.hidden ? 1 : 0 })
   }

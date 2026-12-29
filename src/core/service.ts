@@ -119,7 +119,7 @@ export class CounterService implements SharedApi {
     this.queue({ kind: 'receipt', saleId: sale.id, orderNo: sale.orderNo }, async (settings, reprint) => {
       // Cancelled while it waited behind other slips. Printing it now would get it cooked.
       if (await this.isCancelled(sale.id)) return null
-      return receiptPaper(sale, settings, reprint)
+      return receiptPaper(sale, settings, await this.store.listItems(), reprint)
     })
   }
 

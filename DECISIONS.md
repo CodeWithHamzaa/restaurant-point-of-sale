@@ -31,6 +31,11 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 - **A repeat print says REPRINT at the top,** so one order is not cooked twice. The first slip that really comes out has no mark, and every later one has it, whatever failed in between.
 - **Items, quantities and the total are double size, prices are small.** The kitchen needs what and how many. The price of each item sits in one small line below it.
 - **The width comes from the paper roll** (58 or 80 millimetres, about 2.3 or 3.1 inches). The length grows with the order, so no paper is wasted.
+- **Each slip names its kitchen counter first,** then the order number, "Slip 1 of 2", its own items, and the total of the whole order, marked as the total of all slips.
+- **An item without a counter of its own joins the first slip.** Cold drink starts that way, so a drink alone never adds a slip.
+- **The counter is looked up when the slip prints,** so a reprint goes where the item is made today.
+- **All slips of an order are one print job.** If the paper runs out half way, printing again gives all of them.
+- **The Urdu line is printed as a drawing,** because receipt printers have no Urdu letters. `scripts/urdu-lines.mjs` draws it once for each waiting time (10 to 60 minutes) in Noto Nastaliq Urdu (open license), so the app needs no Urdu font.
 - **Names use English letters and numbers.** Cheap receipt printers have no Urdu letters, so Settings refuses them with a clear message instead of printing question marks.
 - **The receipt shows the calendar date and time,** also after midnight. The business day is used in reports.
 

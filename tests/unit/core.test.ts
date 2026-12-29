@@ -131,6 +131,7 @@ describe('checks before saving', () => {
   it('refuses broken settings', () => {
     expect(() => checkSettings({ ...DEFAULT_SETTINGS, restaurantName: '' })).toThrow('empty')
     expect(() => checkSettings({ ...DEFAULT_SETTINGS, dayStartMinutes: 13 * 60 })).toThrow('between midnight and noon')
+    expect(() => checkSettings({ ...DEFAULT_SETTINGS, waitMinutes: 26 })).toThrow('waiting times')
     expect(() => checkSettings({ ...DEFAULT_SETTINGS, paperWidth: 70 as 80 })).toThrow('58 or 80')
   })
 

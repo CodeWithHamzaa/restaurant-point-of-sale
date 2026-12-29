@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CounterApi, MenuItem, PaperWidth, PrintEvent, Settings } from '../../core/types'
+import { WAIT_LINES } from '../../core/urduLines'
 import { Dialog } from '../Dialog'
 import { messageOf } from '../counter/session'
 import { WHAT_TO_DO } from '../printProblems'
 import { useData } from '../useData'
 import { ItemList } from './ItemList'
 
-type Field = 'restaurantName' | 'phone' | 'paperWidth' | 'printerName' | 'dayStartMinutes'
+type Field = 'restaurantName' | 'phone' | 'waitMinutes' | 'paperWidth' | 'printerName' | 'dayStartMinutes'
 /** Per field: why it was not saved, or 'saved' for the one saved last. */
 type Answers = Partial<Record<Field, { problem: string } | 'saved'>>
 
@@ -157,6 +158,23 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems, onSa
             ))}
           </select>,
           'Sales before this time count for the night before. A change only touches new sales.',
+        )}
+        {field(
+          'waitMinutes',
+          'Waiting time on the receipt',
+          <select id="waitMinutes" value={settings.waitMinutes} onChange={(event) => void save({ waitMinutes: Number(event.target.value) }, 'waitMinutes')}>
+            <option value={0}>Not printed</option>
+            {Object.keys(WAIT_LINES).map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {minutes} minutes
+              </option>
+            ))}
+          </select>,
+        )}
+        {settings.waitMinutes !== 0 && (
+          <p className="field-urdu" lang="ur" dir="rtl">
+            {WAIT_LINES[settings.waitMinutes]?.text}
+          </p>
         )}
         {field(
           'paperWidth',
