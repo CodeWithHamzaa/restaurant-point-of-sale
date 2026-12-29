@@ -10,7 +10,7 @@ export interface MenuItem {
   key: string
   hidden: boolean
   position: number
-  /** The kitchen counter that makes it. Each counter in an order gets its own slip. '' joins whatever slip there is. */
+  /** One of STATIONS, the counter that makes it. Each counter in an order gets its own slip. '' joins whatever slip there is. */
   station: string
 }
 
@@ -24,6 +24,8 @@ export interface Settings {
   dayStartMinutes: number
   /** The waiting time printed in Urdu on every slip, 0 for none. */
   waitMinutes: number
+  /** The restaurant's own picture, printed faintly behind the order. Already turned into dots. */
+  picture: PaperImage | null
   /** Folder for the daily backup, '' until one is chosen. */
   backupFolder: string
 }
@@ -130,6 +132,8 @@ export interface PaperLine {
   align: 'left' | 'center'
   size: 'normal' | 'tall' | 'big'
   bold: boolean
+  /** A figure in small letters at the right edge of the same line. */
+  end?: string
   /** The paper is cut below this line, and another slip follows. */
   cut?: true
   /** Printed in place of the text. */
@@ -139,6 +143,8 @@ export interface PaperLine {
 /** What a slip of paper says. The printer bytes are made from it. */
 export interface Paper {
   width: PaperWidth
+  /** Lies faintly behind the first slip. */
+  picture?: PaperImage
   lines: PaperLine[]
 }
 

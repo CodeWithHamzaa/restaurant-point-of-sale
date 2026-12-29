@@ -7,8 +7,9 @@ import { messageOf } from '../counter/session'
 import { WHAT_TO_DO } from '../printProblems'
 import { useData } from '../useData'
 import { ItemList } from './ItemList'
+import { PictureField } from './PictureField'
 
-type Field = 'restaurantName' | 'phone' | 'waitMinutes' | 'paperWidth' | 'printerName' | 'dayStartMinutes'
+type Field = 'restaurantName' | 'phone' | 'waitMinutes' | 'picture' | 'paperWidth' | 'printerName' | 'dayStartMinutes'
 /** Per field: why it was not saved, or 'saved' for the one saved last. */
 type Answers = Partial<Record<Field, { problem: string } | 'saved'>>
 
@@ -125,7 +126,7 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems, onSa
   const field = (id: Field, label: string, input: ReactNode, help?: string) => (
     <div className="field">
       {/* A row of buttons has no single control for a label to point at. */}
-      {id === 'paperWidth' ? <strong>{label}</strong> : <label htmlFor={id}>{label}</label>}
+      {id === 'paperWidth' || id === 'picture' ? <strong>{label}</strong> : <label htmlFor={id}>{label}</label>}
       <p id={`${id}-answer`} className="field-answer" role="status">
         {answers[id] === 'saved' && 'Saved'}
       </p>
@@ -146,6 +147,12 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems, onSa
         <h2 className="panel-title">Restaurant</h2>
         {field('restaurantName', 'Name', <TextField id="restaurantName" value={settings.restaurantName} forget={forget('restaurantName')} save={(text) => save({ restaurantName: text }, 'restaurantName')} />)}
         {field('phone', 'Phone', <TextField id="phone" value={settings.phone} forget={forget('phone')} save={(text) => save({ phone: text }, 'phone')} />, 'Both are printed at the bottom of the receipt.')}
+        {field(
+          'picture',
+          'Picture on the receipt',
+          <PictureField picture={settings.picture} save={(picture) => void save({ picture }, 'picture')} />,
+          'It lies faintly behind the order.',
+        )}
         {field(
           'dayStartMinutes',
           'Business day starts at',

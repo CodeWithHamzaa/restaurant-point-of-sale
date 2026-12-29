@@ -128,6 +128,10 @@ describe('checks before saving', () => {
     expect(checkItem({ ...zinger, key: 'C', hidden: true }, DEFAULT_ITEMS).key).toBe('C')
   })
 
+  it('refuses a counter that does not exist', () => {
+    expect(() => checkItem({ ...zinger, station: 'Counter 3' }, [])).toThrow('counters in the list')
+  })
+
   it('refuses broken settings', () => {
     expect(() => checkSettings({ ...DEFAULT_SETTINGS, restaurantName: '' })).toThrow('empty')
     expect(() => checkSettings({ ...DEFAULT_SETTINGS, dayStartMinutes: 13 * 60 })).toThrow('between midnight and noon')

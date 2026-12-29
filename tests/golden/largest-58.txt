@@ -1,16 +1,11 @@
-      Order 9999
-    Sat 14 Mar 2026  8:00 PM
+Order 9999
+Sat 14 Mar 2026  8:00 PM
 --------------------------------
-99900 WWWWWWWWWW
-      WWWWWWWWWW
-      WWWWWWWWWW
-      WWWWWWWWWW
-   1,000,000 each 99,900,000,000
+99900 WWWWWWWWWWW 99,900,000,000
+      WWWWWWWWWWW
+      WWWWWWWWWWW
+      WWWWWWW
 --------------------------------
 Total          Rs 99,900,000,000
---------------------------------
+   Bijli Burger  0300 0000000
 پرچی لینے کے بعد 25 منٹ تک انتظار فرمائیں، شکریہ
---------------------------------
-          Bijli Burger
-          0300 0000000
-     Thank you, come again
