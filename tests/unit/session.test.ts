@@ -126,6 +126,16 @@ describe('receipts that did not print', () => {
     expect(session.getState().unprinted).toEqual([])
   })
 
+  it('drops an order that was cancelled, and does not call it the last one saved', async () => {
+    type('z Enter')
+    await api.settle()
+    const last = session.getState().last
+    if (!last) throw new Error('nothing was saved')
+    api.print(last.id, 1, { ok: false, problem: 'offline' })
+    session.cancelled({ ...last, cancelledAt: 1 })
+    expect(session.getState()).toMatchObject({ unprinted: [], justSaved: false, last: { cancelledAt: 1 } })
+  })
+
   it('says so when there is nothing to reprint, or no item on a letter', async () => {
     type('/')
     await Promise.resolve()

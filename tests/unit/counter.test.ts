@@ -200,6 +200,26 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     expect(order).toEqual(['Order 1', 'Order 2'])
   })
 
+  it('never prints an order that was cancelled while it waited for the printer', async () => {
+    let release = () => {}
+    const stuck = new Promise<void>((resolve) => (release = resolve))
+    const slips: string[] = []
+    const slow = new CounterService(store, {
+      print: async (paper) => {
+        await stuck
+        slips.push(paper.lines[0]?.text ?? '')
+        return { ok: true }
+      },
+    })
+    await slow.finishOrder({ id: randomUUID(), lines: [line('Z')] })
+    const wrong = await slow.finishOrder({ id: randomUUID(), lines: [line('C')] })
+    await slow.finishOrder({ id: randomUUID(), lines: [line('F')] })
+    await slow.cancelSale(wrong.id)
+    release()
+    await slow.printsDone()
+    expect(slips).toEqual(['Order 1', 'Order 3'])
+  })
+
   it('refuses to print a cancelled order, or a receipt when there is none', async () => {
     await expect(counter.reprintLast()).rejects.toThrow('no receipt')
     const sale = await sell(line('Z'))

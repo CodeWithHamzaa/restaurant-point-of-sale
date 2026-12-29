@@ -1,0 +1,16 @@
+         Day end
+        Sat 14 Mar 2026
+          Bijli Burger
+--------------------------------
+12 Family broast       1,500,000
+   platter with extra
+   garlic
+ 5 Zinger                  2,400
+ 1 Cold drink                120
+--------------------------------
+Orders                         2
+Total sales         Rs 1,502,520
+--------------------------------
+Cancelled orders: 1          120
+Order 2, 6:04 PM             120
+Not counted in the total.

@@ -23,7 +23,11 @@ export interface CounterState {
   unprinted: UnprintedReceipt[]
 }
 
-const messageOf = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : 'Something went wrong.')
+export const messageOf = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : 'Something went wrong.')
+
+/** The website prints nothing, and says so. */
+export const reprintNotice = (kind: CounterApi['kind'], orderNo: number): string =>
+  kind === 'web' ? `The desktop app prints order ${orderNo} again here. This website has no printer.` : `Printing order ${orderNo} again`
 
 /** What happens on the counter screen, key by key. The screen only draws this state. */
 export class CounterSession {
@@ -87,6 +91,12 @@ export class CounterSession {
 
   dismiss = (saleId: string): void => this.set({ unprinted: this.state.unprinted.filter((r) => r.saleId !== saleId) })
 
+  /** An order cancelled on the Orders screen has no receipt left to print. */
+  cancelled = (sale: Sale): void => {
+    this.dismiss(sale.id)
+    if (this.state.last?.id === sale.id) this.set({ last: sale, justSaved: false })
+  }
+
   private async finish(): Promise<void> {
     const { order } = this.state
     if (order.count !== '') {
@@ -119,7 +129,7 @@ export class CounterSession {
   private async reprintLast(): Promise<void> {
     try {
       const { orderNo } = await this.api.reprintLast()
-      this.set({ notice: this.api.kind === 'web' ? `The desktop app prints order ${orderNo} again here. This website has no printer.` : `Printing order ${orderNo} again` })
+      this.set({ notice: reprintNotice(this.api.kind, orderNo) })
     } catch (error) {
       this.set({ notice: messageOf(error) })
     }

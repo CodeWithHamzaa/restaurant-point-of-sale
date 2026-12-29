@@ -115,18 +115,24 @@ export class CounterService implements SharedApi {
   }
 
   private queueReceipt(sale: Sale, reprint: boolean): void {
-    this.queue({ kind: 'receipt', saleId: sale.id, orderNo: sale.orderNo }, reprint, (settings) => receiptPaper(sale, settings, reprint))
+    this.queue({ kind: 'receipt', saleId: sale.id, orderNo: sale.orderNo }, reprint, async (settings) => {
+      // Cancelled while it waited behind other slips. Printing it now would get it cooked.
+      if ((await this.store.getSale(sale.id))?.cancelledAt != null) return null
+      return receiptPaper(sale, settings, reprint)
+    })
   }
 
   /** One slip at a time, in order. Nothing here can throw back into the sale that asked for it. */
-  private queue(subject: PrintSubject, reprint: boolean, draw: (settings: Settings) => Paper): void {
+  private queue(subject: PrintSubject, reprint: boolean, draw: (settings: Settings) => Paper | null | Promise<Paper | null>): void {
     const jobId = ++this.jobId
     this.printing = this.printing.then(async () => {
       let paper: Paper = { width: 80, lines: [] }
       let result: PrintResult
       try {
         const settings = await this.store.getSettings()
-        paper = draw(settings)
+        const drawn = await draw(settings)
+        if (drawn === null) return
+        paper = drawn
         result = await this.printer.print(paper, settings)
       } catch (error) {
         result = { ok: false, problem: 'failed', detail: error instanceof Error ? error.message : String(error) }

@@ -97,7 +97,7 @@ export function dayReportPaper(report: DayReport, shop: Shop): Paper {
     rule,
     ...row(columns, `Cancelled orders: ${report.cancelled.length}`, amount(report.cancelledTotal)),
     ...cancelled,
-    ...(report.cancelled.length === 0 ? [] : [line('Cancelled orders are not in the total.')]),
+    ...(report.cancelled.length === 0 ? [] : [line('Not counted in the total.')]),
   ]
   return { width: shop.paperWidth, lines }
 }
