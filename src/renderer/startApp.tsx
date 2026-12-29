@@ -1,30 +1,10 @@
 import '@fontsource-variable/archivo/standard.css'
 import './styles.css'
-import { StrictMode, useEffect, useSyncExternalStore } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { CounterApi, StartData } from '../core/types'
-import { Header } from './Header'
-import { CounterScreen } from './counter/CounterScreen'
+import type { CounterApi } from '../core/types'
+import { App } from './App'
 import { CounterSession } from './counter/session'
-
-/** The smallest laptop window the counter is drawn for. */
-const LAPTOP = window.matchMedia('(width >= 1024px)')
-const onResize = (changed: () => void) => {
-  LAPTOP.addEventListener('change', changed)
-  return () => LAPTOP.removeEventListener('change', changed)
-}
-
-function App({ api, start, session }: { api: CounterApi; start: StartData; session: CounterSession }) {
-  useEffect(() => session.connect(), [session])
-  const onLaptop = useSyncExternalStore(onResize, () => LAPTOP.matches)
-  if (!onLaptop) return <main className="too-small">Open this on a laptop.</main>
-  return (
-    <div className="app">
-      <Header settings={start.settings} onWebsite={api.kind === 'web'} />
-      <CounterScreen session={session} items={start.items} />
-    </div>
-  )
-}
 
 function CannotOpen({ reason }: { reason: string }) {
   return (

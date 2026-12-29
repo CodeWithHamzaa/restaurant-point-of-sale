@@ -1,0 +1,5 @@
+           Printer works
+                  80 mm paper
+123456789012345678901234567890123456789012345678
+          The numbers above should fit
+           on one line, edge to edge.

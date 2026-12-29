@@ -12,8 +12,8 @@ export class CounterService implements SharedApi {
   private listeners = new Set<(event: PrintEvent) => void>()
   private printing: Promise<void> = Promise.resolve()
   private jobId = 0
-  /** Receipts whose last attempt failed. Printing one again is a first copy, not a reprint. */
-  private unprinted = new Set<string>()
+  /** Orders sold since the app started that no slip has come out for. Their next slip is the first copy, all others say REPRINT. */
+  private neverPrinted = new Set<string>()
 
   constructor(
     private readonly store: SalesStore,
@@ -36,7 +36,8 @@ export class CounterService implements SharedApi {
     const settings = await this.store.getSettings()
     const businessDay = businessDayOf(createdAt, settings.dayStartMinutes)
     const sale = await this.store.addSale({ id: draft.id, lines, createdAt, businessDay, total: orderTotal(lines) })
-    this.queueReceipt(sale, false)
+    this.neverPrinted.add(sale.id)
+    this.queueReceipt(sale)
     return sale
   }
 
@@ -44,7 +45,7 @@ export class CounterService implements SharedApi {
     const sale = await this.store.getSale(saleId)
     if (!sale) throw new UserError('This order is not in the records.')
     if (sale.cancelledAt !== null) throw new UserError(`Order ${sale.orderNo} is cancelled, so its receipt is not printed.`)
-    this.queueReceipt(sale, !this.unprinted.has(sale.id))
+    this.queueReceipt(sale)
   }
 
   async reprintLast(): Promise<Sale> {
@@ -56,7 +57,7 @@ export class CounterService implements SharedApi {
 
   async cancelSale(saleId: string): Promise<Sale> {
     const sale = await this.store.cancelSale(saleId, this.now())
-    this.unprinted.delete(saleId)
+    this.neverPrinted.delete(saleId)
     return sale
   }
 
@@ -70,7 +71,7 @@ export class CounterService implements SharedApi {
 
   async printDayReport(day: string): Promise<void> {
     const report = await this.dayReport(day)
-    this.queue({ kind: 'day', day }, false, (settings) => dayReportPaper(report, settings))
+    this.queue({ kind: 'day', day }, (settings) => dayReportPaper(report, settings))
   }
 
   async monthReport(month: string) {
@@ -101,7 +102,7 @@ export class CounterService implements SharedApi {
   }
 
   async printTest(): Promise<void> {
-    this.queue({ kind: 'test' }, false, testPaper)
+    this.queue({ kind: 'test' }, testPaper)
   }
 
   onPrint(listener: (event: PrintEvent) => void): () => void {
@@ -114,26 +115,39 @@ export class CounterService implements SharedApi {
     return this.printing
   }
 
-  private queueReceipt(sale: Sale, reprint: boolean): void {
-    this.queue({ kind: 'receipt', saleId: sale.id, orderNo: sale.orderNo }, reprint, (settings) => receiptPaper(sale, settings, reprint))
+  private queueReceipt(sale: Sale): void {
+    this.queue({ kind: 'receipt', saleId: sale.id, orderNo: sale.orderNo }, async (settings, reprint) => {
+      // Cancelled while it waited behind other slips. Printing it now would get it cooked.
+      if (await this.isCancelled(sale.id)) return null
+      return receiptPaper(sale, settings, reprint)
+    })
+  }
+
+  private async isCancelled(saleId: string): Promise<boolean> {
+    return (await this.store.getSale(saleId))?.cancelledAt != null
   }
 
   /** One slip at a time, in order. Nothing here can throw back into the sale that asked for it. */
-  private queue(subject: PrintSubject, reprint: boolean, draw: (settings: Settings) => Paper): void {
+  private queue(subject: PrintSubject, draw: (settings: Settings, reprint: boolean) => Paper | null | Promise<Paper | null>): void {
     const jobId = ++this.jobId
     this.printing = this.printing.then(async () => {
       let paper: Paper = { width: 80, lines: [] }
       let result: PrintResult
+      // Decided now and not when it was asked for, because a slip ahead in the queue may have failed or come out since.
+      const reprint = subject.kind === 'receipt' && !this.neverPrinted.has(subject.saleId)
       try {
         const settings = await this.store.getSettings()
-        paper = draw(settings)
+        const drawn = await draw(settings, reprint)
+        if (drawn === null) return
+        paper = drawn
         result = await this.printer.print(paper, settings)
       } catch (error) {
         result = { ok: false, problem: 'failed', detail: error instanceof Error ? error.message : String(error) }
       }
       if (subject.kind === 'receipt') {
-        if (result.ok) this.unprinted.delete(subject.saleId)
-        else this.unprinted.add(subject.saleId)
+        if (result.ok) this.neverPrinted.delete(subject.saleId)
+        // Cancelled during the attempt, so there is nothing left to print and nothing to tell.
+        else if (await this.isCancelled(subject.saleId).catch(() => false)) return
       }
       const job: PrintJob = { jobId, subject, reprint, paper }
       for (const listener of this.listeners) listener({ ...job, result })

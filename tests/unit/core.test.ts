@@ -6,7 +6,8 @@ import { amount } from '../../src/core/money'
 import { EMPTY_ORDER, combineLines, orderTotal, updateOrder } from '../../src/core/order'
 import type { Order } from '../../src/core/order'
 import type { KeyPress } from '../../src/core/keys'
-import { checkDraft, checkItem, checkSettings } from '../../src/core/validate'
+import { checkDraft, checkItem, checkSettings, newItemId } from '../../src/core/validate'
+import { chartSteps } from '../../src/renderer/reports/scale'
 
 const at = (y: number, m: number, d: number, h: number, min = 0) => new Date(y, m - 1, d, h, min).getTime()
 
@@ -138,5 +139,25 @@ describe('checks before saving', () => {
     expect(() => checkDraft({ id: 'a', lines: [] })).toThrow('empty')
     expect(() => checkDraft({ id: 'a', lines: [{ ...line, qty: 0 }] })).toThrow('makes no sense')
     expect(() => checkDraft({ id: 'a', lines: [{ ...line, qty: 1.5 }] })).toThrow('makes no sense')
+  })
+})
+
+describe('ids for new items', () => {
+  it('makes a readable id that is never taken', () => {
+    expect(newItemId('Chicken  wings!', DEFAULT_ITEMS)).toBe('chicken-wings')
+    expect(newItemId('Zinger', DEFAULT_ITEMS)).toBe('zinger-2')
+    expect(newItemId('!!!', DEFAULT_ITEMS)).toBe('item')
+  })
+})
+
+describe('the scale of the sales chart', () => {
+  it('uses at most four round steps and always reaches the best day', () => {
+    expect(chartSteps(99_840)).toEqual([25_000, 50_000, 75_000, 100_000])
+    for (const best of [0, 1, 7, 120, 480, 999, 1000, 1001, 43_700, 101_320, 2_500_001]) {
+      const steps = chartSteps(best)
+      expect(steps.length).toBeLessThanOrEqual(4)
+      expect(steps.at(-1)).toBeGreaterThanOrEqual(best)
+      expect(steps.every((s) => Number.isInteger(s) && s > 0)).toBe(true)
+    }
   })
 })

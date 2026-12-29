@@ -28,6 +28,15 @@ function printableText(value: unknown, label: string, max: number, required: boo
   return text
 }
 
+/** A readable id, because a photo is matched to its item by this name: 'Chicken wings' becomes 'chicken-wings'. */
+export function newItemId(name: string, items: readonly MenuItem[]): string {
+  const base = plainText(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'
+  const taken = new Set(items.map((item) => item.id))
+  let id = base
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`
+  return id
+}
+
 export function checkItem(item: MenuItem, others: readonly MenuItem[]): MenuItem {
   const name = printableText(item.name, 'The item name', 40, true)
   if (!Number.isSafeInteger(item.price) || item.price < 0 || item.price > MAX_PRICE) {

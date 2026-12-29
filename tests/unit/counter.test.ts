@@ -119,7 +119,9 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     expect(await store.getSale(old.id)).toEqual(old)
     await counter.reprint(old.id)
     await counter.printsDone()
-    expect(printed.at(-1)?.lines.some((l) => l.text.includes('Zinger ') && l.text.endsWith('480'))).toBe(true)
+    const slip = printed.at(-1)?.lines.map((l) => l.text.trim().replace(/\s+/g, ' '))
+    expect(slip).toContain('1 Zinger')
+    expect(slip).toContain('480 each 480')
     expect((await counter.dayReport('2026-03-14')).total).toBe(480)
   })
 
@@ -198,6 +200,77 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     release()
     await slow.printsDone()
     expect(order).toEqual(['Order 1', 'Order 2'])
+  })
+
+  it('never prints an order that was cancelled while it waited for the printer', async () => {
+    let release = () => {}
+    const stuck = new Promise<void>((resolve) => (release = resolve))
+    const slips: string[] = []
+    const slow = new CounterService(store, {
+      print: async (paper) => {
+        await stuck
+        slips.push(paper.lines[0]?.text ?? '')
+        return { ok: true }
+      },
+    })
+    await slow.finishOrder({ id: randomUUID(), lines: [line('Z')] })
+    const wrong = await slow.finishOrder({ id: randomUUID(), lines: [line('C')] })
+    await slow.finishOrder({ id: randomUUID(), lines: [line('F')] })
+    await slow.cancelSale(wrong.id)
+    release()
+    await slow.printsDone()
+    expect(slips).toEqual(['Order 1', 'Order 3'])
+  })
+
+  it('marks every slip after the first that came out, whatever failed in between', async () => {
+    const first = () => printed.map((paper) => paper.lines[0]?.text)
+    await sell(line('Z'))
+    await counter.printsDone()
+    printer = { ok: false, problem: 'offline' }
+    await counter.reprintLast()
+    await counter.printsDone()
+    expect(events.at(-1)).toMatchObject({ result: { ok: false }, reprint: true })
+    printer = { ok: true }
+    await counter.reprintLast()
+    await counter.printsDone()
+    expect(first()).toEqual(['Order 1', 'REPRINT'])
+  })
+
+  it('leaves the only copy unmarked when it was asked for before the first try had failed', async () => {
+    const slips: (string | undefined)[] = []
+    const tries: PrintResult[] = [{ ok: false, problem: 'offline' }, { ok: true }, { ok: true }]
+    const slow = new CounterService(store, {
+      print: async (paper) => {
+        const result = tries.shift() ?? { ok: true }
+        if (result.ok) slips.push(paper.lines[0]?.text)
+        return result
+      },
+    })
+    await slow.finishOrder({ id: randomUUID(), lines: [line('Z')] })
+    await slow.reprintLast()
+    await slow.reprintLast()
+    await slow.printsDone()
+    expect(slips).toEqual(['Order 1', 'REPRINT'])
+  })
+
+  it('says nothing about the printer when the order was cancelled during the attempt', async () => {
+    let fail = () => {}
+    let started = () => {}
+    const printing = new Promise<void>((resolve) => (started = resolve))
+    const slow = new CounterService(store, {
+      print: () => {
+        started()
+        return new Promise((resolve) => (fail = () => resolve({ ok: false, problem: 'offline' })))
+      },
+    })
+    const heard: PrintEvent[] = []
+    slow.onPrint((event) => heard.push(event))
+    const sale = await slow.finishOrder({ id: randomUUID(), lines: [line('Z')] })
+    await printing
+    await slow.cancelSale(sale.id)
+    fail()
+    await slow.printsDone()
+    expect(heard).toEqual([])
   })
 
   it('refuses to print a cancelled order, or a receipt when there is none', async () => {

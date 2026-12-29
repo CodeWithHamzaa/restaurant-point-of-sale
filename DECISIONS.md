@@ -28,7 +28,9 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 - **Reports are worked out from the sales every time.** There are no stored totals that could disagree.
 
 ## Receipt
-- **A repeat print says REPRINT at the top,** so one order is not cooked twice. If the first print failed, the next one is a first copy and has no mark.
+- **A repeat print says REPRINT at the top,** so one order is not cooked twice. The first slip that really comes out has no mark, and every later one has it, whatever failed in between.
+- **Items, quantities and the total are double size, prices are small.** The kitchen needs what and how many. The price of each item sits in one small line below it.
+- **The width comes from the paper roll** (58 or 80 millimetres, about 2.3 or 3.1 inches). The length grows with the order, so no paper is wasted.
 - **Names use English letters and numbers.** Cheap receipt printers have no Urdu letters, so Settings refuses them with a clear message instead of printing question marks.
 - **The receipt shows the calendar date and time,** also after midnight. The business day is used in reports.
 
@@ -50,5 +52,16 @@ The owner replaced the first design (green wall, awning, phone layout, receipt o
 - **Everything scales with the window,** so 1366x768 and 1920x1080 show the same screen in two sizes. It also fits a browser window with its bars showing.
 - **Reprint on the website says that it has no printer,** because pretending to print would be false.
 
+## Orders, reports and settings
+- **Orders opens on today with the newest order chosen,** because an order is nearly always cancelled a minute after it was sold. Typing its number finds an older one.
+- **The cancel question starts on "Keep order",** so a hurried Enter never cancels a sale. Cancelling cannot be undone.
+- **An order cancelled while its receipt still waits for the printer is not printed.**
+- **The month is a wall calendar.** Every day's figure can be read, weekends line up, and pressing a day opens its day end. It also serves as the table behind the dashboard's chart.
+- **The dashboard covers 7 or 30 days.** Top items are the best five by number sold. Every other item on the menu is in slow items, with "Not sold" where that is true.
+- **Settings save when a field is left or Enter is pressed.** There is no Save button to forget. A refused value stays in its field with the reason, and the first F1 to F4 press after it does not leave the screen.
+- **Printing the day end again carries no mark,** because nothing is cooked from it.
+- **The website can start again with new sample data,** so a visitor who changed the menu can get it back.
+
 ## Tests
+- **Receipt samples are saved twice in `tests/golden`:** the exact bytes, and a text version a person can read. After a wanted change, `UPDATE_GOLDEN=1 npx vitest run receipt` writes them again.
 - **Printer trouble is tested on a small test page** (`tests/e2e/harness`) that shows the counter as the desktop app does, with a printer the test controls. It is never part of a build.

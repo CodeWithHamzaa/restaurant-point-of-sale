@@ -29,7 +29,7 @@ class WebApi extends CounterService implements CounterApi {
 }
 
 export async function openWebApi(): Promise<CounterApi> {
-  const store = await IndexedDbStore.open(DB_NAME)
+  const store = await IndexedDbStore.open(DB_NAME, () => location.reload())
   const api = new WebApi(store)
   if ((await store.firstBusinessDay()) === null) await store.saveSettings({ ...(await store.getSettings()), ...SAMPLE_SHOP })
   const today = await api.today()

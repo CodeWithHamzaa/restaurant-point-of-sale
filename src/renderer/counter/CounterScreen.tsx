@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import { readKey } from '../../core/keys'
 import { rupees } from '../../core/money'
 import { isEmpty, orderTotal } from '../../core/order'
@@ -12,7 +12,8 @@ import type { CounterSession } from './session'
 
 /** Keys work wherever the focus is. Enter always finishes the order, and Space presses a focused button. */
 function useCounterKeys(session: CounterSession, items: readonly MenuItem[]): void {
-  useEffect(() => {
+  // Before the screen is painted, so a key pressed the moment it appears is not lost.
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const key = readKey(event, items)
       if (!key) return

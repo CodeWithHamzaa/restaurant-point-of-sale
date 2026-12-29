@@ -25,7 +25,8 @@ const clean = (stored: StoredSale): Sale => {
 export class IndexedDbStore implements SalesStore {
   private constructor(private readonly db: IDBDatabase) {}
 
-  static async open(name: string): Promise<IndexedDbStore> {
+  /** `onDeleted` is called when another tab deletes the database under this one. */
+  static async open(name: string, onDeleted?: () => void): Promise<IndexedDbStore> {
     const request = indexedDB.open(name, 1)
     request.onupgradeneeded = () => {
       const sales = request.result.createObjectStore('sales', { keyPath: 'seq', autoIncrement: true })
@@ -37,7 +38,10 @@ export class IndexedDbStore implements SalesStore {
     }
     const db = await result(request)
     // Another tab deleting or upgrading the database must not hang on this one.
-    db.onversionchange = () => db.close()
+    db.onversionchange = () => {
+      db.close()
+      onDeleted?.()
+    }
     return new IndexedDbStore(db)
   }
 
@@ -81,11 +85,16 @@ export class IndexedDbStore implements SalesStore {
     return saved
   }
 
-  /** Writes finished sales as they are. Only the sample data uses this. */
+  /** Writes finished sales as they are, and skips any that another tab has just written. Only the sample data uses this. */
   async addSamples(samples: readonly Sale[]): Promise<void> {
     const tx = this.write('sales')
     const sales = tx.objectStore('sales')
-    for (const sale of samples) sales.add(sale)
+    for (const sale of samples) {
+      sales.add(sale).onerror = (event) => {
+        event.preventDefault() // Without this, one known sale would undo all the others.
+        event.stopPropagation()
+      }
+    }
     await finished(tx)
   }
 

@@ -1,13 +1,5 @@
-import type { PrintProblem } from '../../core/types'
+import { WHAT_TO_DO } from '../printProblems'
 import type { CounterSession, UnprintedReceipt } from './session'
-
-const WHAT_TO_DO: Record<PrintProblem, string> = {
-  'no-printer': 'No printer is chosen. Choose one in Settings.',
-  offline: 'The printer is off or unplugged. Switch it on.',
-  'paper-out': 'The printer is out of paper. Put in a new roll.',
-  'not-found': 'Windows cannot find the printer. Check its cable.',
-  failed: 'The printer did not answer. Check its cable and paper.',
-}
 
 /** One receipt at a time in a place of fixed size, so trouble with the printer never moves the item keys. */
 export function Unprinted({ receipts, session }: { receipts: readonly UnprintedReceipt[]; session: CounterSession }) {
@@ -17,7 +9,8 @@ export function Unprinted({ receipts, session }: { receipts: readonly UnprintedR
     <div className="unprinted" role="alert">
       <p>
         <strong>
-          Order {first.orderNo} saved, not printed.{receipts.length > 1 && ` ${receipts.length - 1} more waiting.`}
+          {first.reprint ? `Order ${first.orderNo} was not printed again.` : `Order ${first.orderNo} saved, not printed.`}
+          {receipts.length > 1 && ` ${receipts.length - 1} more waiting.`}
         </strong>{' '}
         {WHAT_TO_DO[first.problem]}
       </p>
