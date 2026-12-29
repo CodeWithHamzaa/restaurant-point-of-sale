@@ -20,6 +20,7 @@ const zinger = (qty: number): SaleLine => ({ itemId: 'zinger', name: 'Zinger', p
 const drink: SaleLine = { itemId: 'cold-drink', name: 'Cold drink', price: 120, qty: 1 }
 const platter: SaleLine = { itemId: 'platter', name: 'Family broast platter with extra garlic', price: 125000, qty: 12 }
 
+const small = sale(12, at(20, 41), [zinger(2), drink, { itemId: 'chips', name: 'Chips', price: 200, qty: 1 }])
 const night = sale(47, at(1, 5, 15), [zinger(2), drink, platter])
 const sales = [sale(1, at(18, 0), [zinger(3)]), sale(2, at(18, 4), [drink], at(18, 6)), night]
 
@@ -42,10 +43,12 @@ describe.each([58, 80] satisfies PaperWidth[])('paper of %i mm', (paperWidth) =>
   const shop = { ...DEFAULT_SETTINGS, restaurantName: 'Bijli Burger', phone: '0300 0000000', paperWidth }
   const papers: [string, Paper][] = [
     ['receipt', receiptPaper(night, shop)],
+    ['small', receiptPaper(small, shop)],
     ['reprint', receiptPaper(night, shop, true)],
     ['day-end', dayReportPaper(dayReport('2026-03-14', sales), shop)],
     ['day-end-empty', dayReportPaper(dayReport('2026-03-14', []), shop)],
     ['test', testPaper(shop)],
+    ['largest', receiptPaper(sale(9999, at(20, 0), [{ itemId: 'x', name: 'W'.repeat(40), price: 1_000_000, qty: 99900 }]), shop)],
   ]
 
   it.each(papers)('prints the same bytes as the saved sample: %s', (name, paper) => {
@@ -54,6 +57,13 @@ describe.each([58, 80] satisfies PaperWidth[])('paper of %i mm', (paperWidth) =>
 
   it.each(papers)('never runs past the edge: %s', (_name, paper) => {
     for (const l of paper.lines) expect(l.text.length).toBeLessThanOrEqual(COLUMNS[paperWidth] / (l.size === 'big' ? 2 : 1))
+  })
+
+  it('prints every item and the total in double size, and the price below in small', () => {
+    const { lines } = receiptPaper(small, shop)
+    expect(lines.filter((l) => l.size === 'big').map((l) => l.text.replace(/\s+/g, ' '))).toEqual(['Order 12', '2 Zinger', '1 Cold drink', '1 Chips', 'Total Rs 1,280'])
+    const prices = lines.filter((l) => l.text.includes(' each '))
+    expect(prices.map((l) => l.text.trim().replace(/\s+/g, ' '))).toEqual(['480 each 960', '120 each 120', '200 each 200'])
   })
 
   it('ends the receipt with the name, the phone and a thank you', () => {

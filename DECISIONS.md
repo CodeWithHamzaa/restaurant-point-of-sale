@@ -29,6 +29,8 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 
 ## Receipt
 - **A repeat print says REPRINT at the top,** so one order is not cooked twice. The first slip that really comes out has no mark, and every later one has it, whatever failed in between.
+- **Items, quantities and the total are double size, prices are small.** The kitchen needs what and how many. The price of each item sits in one small line below it.
+- **The width comes from the paper roll** (58 or 80 millimetres, about 2.3 or 3.1 inches). The length grows with the order, so no paper is wasted.
 - **Names use English letters and numbers.** Cheap receipt printers have no Urdu letters, so Settings refuses them with a clear message instead of printing question marks.
 - **The receipt shows the calendar date and time,** also after midnight. The business day is used in reports.
 

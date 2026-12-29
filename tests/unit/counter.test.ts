@@ -119,7 +119,9 @@ describe.each(STORES)('the counter on $name', ({ make }) => {
     expect(await store.getSale(old.id)).toEqual(old)
     await counter.reprint(old.id)
     await counter.printsDone()
-    expect(printed.at(-1)?.lines.some((l) => l.text.includes('Zinger ') && l.text.endsWith('480'))).toBe(true)
+    const slip = printed.at(-1)?.lines.map((l) => l.text.trim().replace(/\s+/g, ' '))
+    expect(slip).toContain('1 Zinger')
+    expect(slip).toContain('480 each 480')
     expect((await counter.dayReport('2026-03-14')).total).toBe(480)
   })
 

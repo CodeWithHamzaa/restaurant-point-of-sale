@@ -1,7 +1,7 @@
 import { dayLabel, timeLabel } from './businessDay'
 import { amount, rupees } from './money'
 import { lineTotal } from './order'
-import type { DayReport, Paper, PaperLine, PaperWidth, Sale, Settings } from './types'
+import type { DayReport, Paper, PaperLine, PaperWidth, Sale, SaleLine, Settings } from './types'
 
 /** Letters across the paper in the printer's standard font. */
 export const COLUMNS: Record<PaperWidth, number> = { 58: 32, 80: 48 }
@@ -51,21 +51,39 @@ function itemRow(columns: number, qty: number, name: string, figure: string, qty
 
 const qtyWidthOf = (entries: readonly { qty: number }[]): number => Math.max(2, ...entries.map((e) => String(e.qty).length))
 
+/** Read across a busy kitchen: the count and the food fill the width of the paper, and the price is small under them. */
+function orderedItem(columns: number, sold: SaleLine, qtyWidth: number): PaperLine[] {
+  const indent = qtyWidth + 1
+  const names = wrap(sold.name, columns / 2 - indent)
+  const figure = amount(lineTotal(sold))
+  // Not '2 x 480', because a second number so near the count can be read as the count.
+  const each = `${amount(sold.price)} each`
+  const start = Math.min(indent * 2, columns - each.length - figure.length - 1)
+  return [
+    ...names.map((text, i) => line((i === 0 ? String(sold.qty).padStart(qtyWidth) : ' '.repeat(qtyWidth)) + ` ${text}`, { size: 'big', bold: true })),
+    line((' '.repeat(start) + each).padEnd(columns - figure.length) + figure),
+  ]
+}
+
+function totalRow(columns: number, total: number): PaperLine[] {
+  const figure = rupees(total)
+  // A very large total on narrow paper keeps its height and gives up its width.
+  const fits = 'Total '.length + figure.length <= columns / 2
+  return row(fits ? columns / 2 : columns, 'Total', figure, 0, { size: fits ? 'big' : 'tall', bold: true })
+}
+
 export function receiptPaper(sale: Sale, shop: Shop, reprint = false): Paper {
   const columns = COLUMNS[shop.paperWidth]
   const rule = line('-'.repeat(columns))
-  const qtyWidth = qtyWidthOf(sale.lines)
+  const qtyWidth = Math.max(...sale.lines.map((l) => String(l.qty).length))
   const lines = [
-    ...(reprint ? [center('REPRINT', { bold: true })] : []),
+    ...(reprint ? [center('REPRINT', { size: 'big', bold: true })] : []),
     center(`Order ${sale.orderNo}`, { size: 'big', bold: true }),
     center(`${dayLabel(clockDay(sale.createdAt))}  ${timeLabel(sale.createdAt)}`),
     rule,
-    ...sale.lines.flatMap((l) => [
-      ...itemRow(columns, l.qty, l.name, amount(lineTotal(l)), qtyWidth, { size: 'tall' }),
-      line(`${' '.repeat(qtyWidth + 1)}${l.qty} x ${amount(l.price)}`),
-    ]),
+    ...sale.lines.flatMap((l) => orderedItem(columns, l, qtyWidth)),
     rule,
-    ...row(columns, 'Total', rupees(sale.total), 0, { size: 'tall', bold: true }),
+    ...totalRow(columns, sale.total),
     rule,
     ...wrap(shop.restaurantName, columns).map((text) => center(text, { bold: true })),
     ...(shop.phone === '' ? [] : [center(shop.phone)]),

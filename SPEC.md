@@ -80,6 +80,7 @@ The customer says the order. The cashier enters it, presses Enter, and a small r
 ## RECEIPT
 - 58 or 80 millimetre paper, chosen in settings.
 - Order number (restarts each business day), date and time, items with quantity and price, total, then the restaurant's name, phone and a short thank you line at the bottom.
+- **(changed)** Made for the rush: black and white, small (about 4 to 5 inches long for a usual order), and the kitchen reads the order at one look without asking. Quantity and item are printed large, and the total is large below them.
 - If the printer is off or out of paper, the sale stays saved, a clear message shows, and the receipt can be reprinted.
 
 ## CANCELLED ORDERS
