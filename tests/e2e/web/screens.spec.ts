@@ -193,6 +193,8 @@ test('saves restaurant settings on leaving a field, and keeps them after a reloa
   await expect(page.getByRole('button', { name: '58 mm' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('Business day starts at').selectOption('Midnight')
   await expect(status(page, 'Saved')).toBeVisible()
+  await page.getByLabel('Waiting time on the receipt').selectOption('40 minutes')
+  await expect(page.getByText('پرچی لینے کے بعد 40 منٹ تک')).toBeVisible()
   // The function key leaves the field, and that saves it too.
   await page.getByLabel('Phone').fill('0321 1234567')
   await page.keyboard.press('F1')

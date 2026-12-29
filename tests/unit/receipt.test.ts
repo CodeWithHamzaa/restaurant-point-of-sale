@@ -4,6 +4,7 @@ import { DEFAULT_ITEMS, DEFAULT_SETTINGS } from '../../src/core/defaults'
 import { toEscPos } from '../../src/core/escpos'
 import { COLUMNS, dayReportPaper, receiptPaper, slipsOf, testPaper } from '../../src/core/receipt'
 import { dayReport } from '../../src/core/reports'
+import { WAIT_LINES } from '../../src/core/urduLines'
 import type { Paper, PaperWidth, Sale, SaleLine } from '../../src/core/types'
 
 const at = (h: number, min: number, day = 14) => new Date(2026, 2, day, h, min).getTime()
@@ -31,7 +32,7 @@ const folder = new URL('../golden/', import.meta.url)
 /** `UPDATE_GOLDEN=1 npx vitest run receipt` writes the samples again after a wanted change. Read the .txt files before saving them. */
 function checkSample(name: string, paper: Paper) {
   const bytes = Buffer.from(toEscPos(paper))
-  const text = paper.lines.map((l) => ' '.repeat(l.align === 'center' ? Math.floor((COLUMNS[paper.width] - l.text.length * (l.size === 'big' ? 2 : 1)) / 2) : 0) + l.text + '\n' + (l.cut ? '\n~~~~~~~~ cut ~~~~~~~~\n\n' : '')).join('')
+  const text = paper.lines.map((l) => ' '.repeat(l.align === 'center' && !l.image ? Math.floor((COLUMNS[paper.width] - l.text.length * (l.size === 'big' ? 2 : 1)) / 2) : 0) + l.text + '\n' + (l.cut ? '\n~~~~~~~~ cut ~~~~~~~~\n\n' : '')).join('')
   if (process.env.UPDATE_GOLDEN) {
     mkdirSync(folder, { recursive: true })
     writeFileSync(new URL(`${name}.bin`, folder), bytes)
@@ -60,7 +61,10 @@ describe.each([58, 80] satisfies PaperWidth[])('paper of %i mm', (paperWidth) =>
   })
 
   it.each(papers)('never runs past the edge: %s', (_name, paper) => {
-    for (const l of paper.lines) expect(l.text.length).toBeLessThanOrEqual(COLUMNS[paperWidth] / (l.size === 'big' ? 2 : 1))
+    for (const l of paper.lines) {
+      if (l.image) expect(l.image.bytesWide * 8).toBeLessThanOrEqual(COLUMNS[paperWidth] * 12)
+      else expect(l.text.length).toBeLessThanOrEqual(COLUMNS[paperWidth] / (l.size === 'big' ? 2 : 1))
+    }
   })
 
   it('prints every item and the total in double size, and the price below in small', () => {
@@ -103,5 +107,27 @@ describe('one slip for each kitchen counter', () => {
     expect(text).toEqual(expect.arrayContaining(['Slip 1 of 2', 'Slip 2 of 2', 'Burgers', 'Rolls']))
     const bytes = Buffer.from(toEscPos(paper)).toString('latin1')
     expect(bytes.split('\x1dVB\x00')).toHaveLength(3)
+  })
+})
+
+describe('the waiting line in Urdu', () => {
+  const shop = { ...DEFAULT_SETTINGS, restaurantName: 'Bijli Burger' }
+
+  it('is on every slip, with the minutes from the settings, and can be left out', () => {
+    const waiting = (waitMinutes: number) => receiptPaper(mixed, { ...shop, waitMinutes }, DEFAULT_ITEMS).lines.filter((l) => l.image)
+    expect(waiting(25).map((l) => l.text)).toEqual(Array(2).fill('پرچی لینے کے بعد 25 منٹ تک انتظار فرمائیں، شکریہ'))
+    expect(waiting(40)[0]?.text).toContain('40')
+    expect(waiting(0)).toEqual([])
+  })
+
+  it('sends exactly the dots it promises for every waiting time, or the printer would print rubbish', () => {
+    for (const image of Object.values(WAIT_LINES)) {
+      const line = { text: image.text, align: 'center' as const, size: 'normal' as const, bold: false }
+      const bytes = Buffer.from(toEscPos({ width: 58, lines: [{ ...line, image }] }))
+      const start = bytes.indexOf(Buffer.from([0x1d, 0x76, 0x30, 0]))
+      const size = bytes.readUInt16LE(start + 4) * bytes.readUInt16LE(start + 6)
+      expect(bytes.subarray(start + 8, start + 8 + size).toString('base64')).toBe(image.bits)
+      expect([...bytes.subarray(start + 8 + size)]).toEqual([0x1b, 0x64, 3, 0x1d, 0x56, 0x42, 0])
+    }
   })
 })

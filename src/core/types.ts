@@ -22,6 +22,8 @@ export interface Settings {
   printerName: string
   /** Minutes after midnight at which a new business day begins. */
   dayStartMinutes: number
+  /** The waiting time printed in Urdu on every slip, 0 for none. */
+  waitMinutes: number
   /** Folder for the daily backup, '' until one is chosen. */
   backupFolder: string
 }
@@ -115,6 +117,14 @@ export interface Dashboard {
   slow: ItemTotal[]
 }
 
+/** Black dots for what the printer's own letters cannot say. One bit is one dot, base64, left to right and top to bottom. */
+export interface PaperImage {
+  text: string
+  bytesWide: number
+  height: number
+  bits: string
+}
+
 export interface PaperLine {
   text: string
   align: 'left' | 'center'
@@ -122,6 +132,8 @@ export interface PaperLine {
   bold: boolean
   /** The paper is cut below this line, and another slip follows. */
   cut?: true
+  /** Printed in place of the text. */
+  image?: PaperImage
 }
 
 /** What a slip of paper says. The printer bytes are made from it. */

@@ -2,12 +2,13 @@ import { dayLabel, timeLabel } from './businessDay'
 import { amount, rupees } from './money'
 import { lineTotal } from './order'
 import type { DayReport, MenuItem, Paper, PaperLine, PaperWidth, Sale, SaleLine, Settings } from './types'
+import { WAIT_LINES } from './urduLines'
 
 /** Letters across the paper in the printer's standard font. */
 export const COLUMNS: Record<PaperWidth, number> = { 58: 32, 80: 48 }
 
 type Style = Partial<Omit<PaperLine, 'text'>>
-type Shop = Pick<Settings, 'restaurantName' | 'phone' | 'paperWidth'>
+type Shop = Pick<Settings, 'restaurantName' | 'phone' | 'paperWidth' | 'waitMinutes'>
 
 const line = (text: string, style: Style = {}): PaperLine => ({ text, align: 'left', size: 'normal', bold: false, ...style })
 const center = (text: string, style: Style = {}): PaperLine => line(text, { align: 'center', ...style })
@@ -85,6 +86,7 @@ export function slipsOf(lines: readonly SaleLine[], menu: readonly MenuItem[]): 
 export function receiptPaper(sale: Sale, shop: Shop, menu: readonly MenuItem[], reprint = false): Paper {
   const columns = COLUMNS[shop.paperWidth]
   const rule = line('-'.repeat(columns))
+  const wait = WAIT_LINES[shop.waitMinutes]
   const slips = slipsOf(sale.lines, menu)
   const lines = slips.flatMap((slip, i): PaperLine[] => {
     const qtyWidth = Math.max(...slip.lines.map((l) => String(l.qty).length))
@@ -102,6 +104,7 @@ export function receiptPaper(sale: Sale, shop: Shop, menu: readonly MenuItem[], 
       // Without this, the total would seem wrong next to the few items above it.
       ...(slips.length === 1 ? [] : [center(`Total of ${slips.length} slips`)]),
       rule,
+      ...(wait ? [{ ...center(wait.text), image: wait }, rule] : []),
       ...wrap(shop.restaurantName, columns).map((text) => center(text, { bold: true })),
       ...(shop.phone === '' ? [] : [center(shop.phone)]),
       { ...center('Thank you, come again'), ...(last ? {} : { cut: true as const }) },

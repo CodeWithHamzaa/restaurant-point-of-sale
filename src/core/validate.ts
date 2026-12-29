@@ -1,5 +1,6 @@
 import { MAX_QTY, orderTotal } from './order'
 import type { MenuItem, OrderDraft, Settings } from './types'
+import { WAIT_LINES } from './urduLines'
 
 /** An error whose message is written for the person at the counter. */
 export class UserError extends Error {
@@ -58,7 +59,8 @@ export function checkItem(item: MenuItem, others: readonly MenuItem[]): MenuItem
 }
 
 export function checkSettings(settings: Settings): Settings {
-  const { paperWidth, dayStartMinutes } = settings
+  const { paperWidth, dayStartMinutes, waitMinutes } = settings
+  if (waitMinutes !== 0 && !WAIT_LINES[waitMinutes]) throw new UserError('Choose one of the waiting times in the list.')
   if (paperWidth !== 58 && paperWidth !== 80) throw new UserError('Paper width must be 58 or 80 millimetres.')
   if (!Number.isSafeInteger(dayStartMinutes) || dayStartMinutes < 0 || dayStartMinutes > 12 * 60) {
     throw new UserError('The business day must start between midnight and noon.')
@@ -68,6 +70,7 @@ export function checkSettings(settings: Settings): Settings {
     phone: printableText(settings.phone, 'The phone number', 30, false),
     paperWidth,
     dayStartMinutes,
+    waitMinutes,
     printerName: String(settings.printerName),
     backupFolder: String(settings.backupFolder),
   }

@@ -20,5 +20,6 @@ export const DEFAULT_SETTINGS: Settings = {
   paperWidth: 80,
   printerName: '',
   dayStartMinutes: 5 * 60,
+  waitMinutes: 25,
   backupFolder: '',
 }

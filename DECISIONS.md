@@ -35,6 +35,7 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 - **An item without a counter of its own joins the first slip.** Cold drink starts that way, so a drink alone never adds a slip.
 - **The counter is looked up when the slip prints,** so a reprint goes where the item is made today.
 - **All slips of an order are one print job.** If the paper runs out half way, printing again gives all of them.
+- **The Urdu line is printed as a drawing,** because receipt printers have no Urdu letters. `scripts/urdu-lines.mjs` draws it once for each waiting time (10 to 60 minutes) in Noto Nastaliq Urdu (open license), so the app needs no Urdu font.
 - **Names use English letters and numbers.** Cheap receipt printers have no Urdu letters, so Settings refuses them with a clear message instead of printing question marks.
 - **The receipt shows the calendar date and time,** also after midnight. The business day is used in reports.
 
