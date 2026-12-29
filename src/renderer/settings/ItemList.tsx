@@ -20,7 +20,9 @@ function ItemForm({ item, items, save, close }: ItemFormProps) {
   const [name, setName] = useState(item?.name ?? '')
   const [price, setPrice] = useState(item ? String(item.price) : '')
   const [key, setKey] = useState(item?.key ?? '')
+  const [station, setStation] = useState(item?.station ?? '')
   const [error, setError] = useState<string | null>(null)
+  const stations = [...new Set(items.map((other) => other.station))].filter((name) => name !== '')
   const taken = new Set(items.filter((other) => other.id !== item?.id && !other.hidden).map((other) => other.key))
   const submit = async () => {
     const digits = price.replace(/[\s,]/g, '')
@@ -32,6 +34,7 @@ function ItemForm({ item, items, save, close }: ItemFormProps) {
         key,
         hidden: item?.hidden ?? false,
         position: item?.position ?? Math.max(-1, ...items.map((other) => other.position)) + 1,
+        station,
       })
       close()
     } catch (problem) {
@@ -64,6 +67,16 @@ function ItemForm({ item, items, save, close }: ItemFormProps) {
             ))}
           </select>
           <p className="field-help">Letters used by other items are left out.</p>
+        </div>
+        <div className="field">
+          <label htmlFor="item-station">Kitchen counter</label>
+          <input id="item-station" list="stations" autoComplete="off" value={station} onChange={(event) => setStation(event.target.value)} />
+          <datalist id="stations">
+            {stations.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          <p className="field-help">Each counter in an order gets its own slip. Leave it empty if the item needs no slip of its own.</p>
         </div>
         {item && <p className="field-help">Old sales keep their old name and price.</p>}
         {error !== null && (
@@ -109,6 +122,7 @@ export function ItemList({ api, items, onItems }: { api: CounterApi; items: read
           <thead>
             <tr>
               <th colSpan={2}>Item</th>
+              <th>Kitchen counter</th>
               <th>Letter</th>
               <th className="num">Price</th>
               <th>
@@ -125,6 +139,7 @@ export function ItemList({ api, items, onItems }: { api: CounterApi; items: read
                 <th scope="row">
                   {item.name} {item.hidden && <span className="tag">Hidden</span>}
                 </th>
+                <td className="table-station">{item.station || 'Any'}</td>
                 <td>{item.key !== '' && <kbd>{item.key}</kbd>}</td>
                 <td className="num">
                   <strong>{amount(item.price)}</strong>

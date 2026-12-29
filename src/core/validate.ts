@@ -37,6 +37,10 @@ export function newItemId(name: string, items: readonly MenuItem[]): string {
   return id
 }
 
+/** 'rolls' and 'Rolls' are one counter, or they would print two slips. */
+const knownSpelling = (station: string, items: readonly MenuItem[]): string =>
+  items.find((item) => item.station.toLowerCase() === station.toLowerCase())?.station ?? station
+
 export function checkItem(item: MenuItem, others: readonly MenuItem[]): MenuItem {
   const name = printableText(item.name, 'The item name', 40, true)
   if (!Number.isSafeInteger(item.price) || item.price < 0 || item.price > MAX_PRICE) {
@@ -47,9 +51,10 @@ export function checkItem(item: MenuItem, others: readonly MenuItem[]): MenuItem
   const visible = others.filter((other) => other.id !== item.id && !other.hidden)
   const holder = visible.find((other) => key !== '' && other.key === key)
   if (holder && !item.hidden) throw new UserError(`${key} is already the key for ${holder.name}. Choose another letter.`)
+  const station = printableText(item.station, 'The kitchen counter', 16, false)
   if (!item.id) throw new UserError('This item has no id.')
   const position = Number.isSafeInteger(item.position) ? item.position : 0
-  return { id: item.id, name, price: item.price, key, hidden: Boolean(item.hidden), position }
+  return { id: item.id, name, price: item.price, key, hidden: Boolean(item.hidden), position, station: knownSpelling(station, others) }
 }
 
 export function checkSettings(settings: Settings): Settings {

@@ -1,7 +1,7 @@
 import { dayLabel, timeLabel } from './businessDay'
 import { amount, rupees } from './money'
 import { lineTotal } from './order'
-import type { DayReport, Paper, PaperLine, PaperWidth, Sale, SaleLine, Settings } from './types'
+import type { DayReport, MenuItem, Paper, PaperLine, PaperWidth, Sale, SaleLine, Settings } from './types'
 
 /** Letters across the paper in the printer's standard font. */
 export const COLUMNS: Record<PaperWidth, number> = { 58: 32, 80: 48 }
@@ -72,23 +72,41 @@ function totalRow(columns: number, total: number): PaperLine[] {
   return row(fits ? columns / 2 : columns, 'Total', figure, 0, { size: fits ? 'big' : 'tall', bold: true })
 }
 
-export function receiptPaper(sale: Sale, shop: Shop, reprint = false): Paper {
+/** One group of lines for each kitchen counter in the order, in the order of the menu. */
+export function slipsOf(lines: readonly SaleLine[], menu: readonly MenuItem[]): { station: string; lines: SaleLine[] }[] {
+  const stationOf = new Map(menu.map((item) => [item.id, item.station]))
+  const wanted = new Set(lines.map((l) => stationOf.get(l.itemId) ?? ''))
+  const stations = [...new Set(menu.map((item) => item.station))].filter((station) => station !== '' && wanted.has(station))
+  const first = stations[0] ?? ''
+  return (stations.length === 0 ? [''] : stations).map((station) => ({ station, lines: lines.filter((l) => (stationOf.get(l.itemId) || first) === station) }))
+}
+
+/** The customer hands each slip to its own kitchen counter. An order made at one counter is a single slip. */
+export function receiptPaper(sale: Sale, shop: Shop, menu: readonly MenuItem[], reprint = false): Paper {
   const columns = COLUMNS[shop.paperWidth]
   const rule = line('-'.repeat(columns))
-  const qtyWidth = Math.max(...sale.lines.map((l) => String(l.qty).length))
-  const lines = [
-    ...(reprint ? [center('REPRINT', { size: 'big', bold: true })] : []),
-    center(`Order ${sale.orderNo}`, { size: 'big', bold: true }),
-    center(`${dayLabel(clockDay(sale.createdAt))}  ${timeLabel(sale.createdAt)}`),
-    rule,
-    ...sale.lines.flatMap((l) => orderedItem(columns, l, qtyWidth)),
-    rule,
-    ...totalRow(columns, sale.total),
-    rule,
-    ...wrap(shop.restaurantName, columns).map((text) => center(text, { bold: true })),
-    ...(shop.phone === '' ? [] : [center(shop.phone)]),
-    center('Thank you, come again'),
-  ]
+  const slips = slipsOf(sale.lines, menu)
+  const lines = slips.flatMap((slip, i): PaperLine[] => {
+    const qtyWidth = Math.max(...slip.lines.map((l) => String(l.qty).length))
+    const last = i === slips.length - 1
+    return [
+      ...(reprint ? [center('REPRINT', { size: 'big', bold: true })] : []),
+      ...(slip.station === '' ? [] : [center(slip.station, { size: 'big', bold: true })]),
+      center(`Order ${sale.orderNo}`, { size: 'big', bold: true }),
+      ...(slips.length === 1 ? [] : [center(`Slip ${i + 1} of ${slips.length}`, { bold: true })]),
+      center(`${dayLabel(clockDay(sale.createdAt))}  ${timeLabel(sale.createdAt)}`),
+      rule,
+      ...slip.lines.flatMap((l) => orderedItem(columns, l, qtyWidth)),
+      rule,
+      ...totalRow(columns, sale.total),
+      // Without this, the total would seem wrong next to the few items above it.
+      ...(slips.length === 1 ? [] : [center(`Total of ${slips.length} slips`)]),
+      rule,
+      ...wrap(shop.restaurantName, columns).map((text) => center(text, { bold: true })),
+      ...(shop.phone === '' ? [] : [center(shop.phone)]),
+      { ...center('Thank you, come again'), ...(last ? {} : { cut: true as const }) },
+    ]
+  })
   return { width: shop.paperWidth, lines }
 }
 

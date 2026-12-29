@@ -62,7 +62,8 @@ export class IndexedDbStore implements SalesStore {
 
   async listItems(): Promise<MenuItem[]> {
     const items = (await result(this.db.transaction('items').objectStore('items').getAll())) as MenuItem[]
-    return items.sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1))
+    // Items saved in a browser before counters existed have none.
+    return items.map((item) => ({ ...item, station: (item as Partial<MenuItem>).station ?? '' })).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1))
   }
 
   async saveItem(item: MenuItem): Promise<void> {

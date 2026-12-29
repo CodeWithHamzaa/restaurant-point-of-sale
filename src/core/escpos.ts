@@ -7,6 +7,11 @@ const LF = 0x0a
 /** GS ! n: the low half is extra height, the high half is extra width. */
 const SIZE: Record<PaperLine['size'], number> = { normal: 0x00, tall: 0x01, big: 0x11 }
 
+function feedAndCut(bytes: number[]): void {
+  bytes.push(ESC, 0x64, 3) // feed three lines, so the last one clears the tear bar on printers without a cutter
+  bytes.push(GS, 0x56, 0x42, 0) // GS V B 0 feeds to the cutter and cuts
+}
+
 /** The exact bytes a receipt printer understands (ESC/POS). */
 export function toEscPos(paper: Paper): Uint8Array {
   const bytes: number[] = [ESC, 0x40] // ESC @ clears whatever the last job left behind
@@ -20,8 +25,8 @@ export function toEscPos(paper: Paper): Uint8Array {
       bytes.push(code >= 0x20 && code <= 0x7e ? code : 0x3f)
     }
     bytes.push(LF)
+    if (line.cut) feedAndCut(bytes)
   }
-  bytes.push(ESC, 0x64, 3) // feed three lines, so the last one clears the tear bar on printers without a cutter
-  bytes.push(GS, 0x56, 0x42, 0) // GS V B 0 feeds to the cutter and cuts
+  feedAndCut(bytes)
   return Uint8Array.from(bytes)
 }

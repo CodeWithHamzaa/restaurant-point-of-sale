@@ -171,6 +171,7 @@
     font-size: 0.85em;
     font-weight: 650;
     text-align: left;
+    white-space: nowrap;
     color: var(--color-soft);
   }
   .table tbody tr {
@@ -211,6 +212,9 @@
   }
   .table tr[data-hidden] th {
     color: var(--color-soft);
+  }
+  .table-station {
+    white-space: nowrap;
   }
   .table-do {
     white-space: nowrap;

@@ -10,6 +10,8 @@ export interface MenuItem {
   key: string
   hidden: boolean
   position: number
+  /** The kitchen counter that makes it. Each counter in an order gets its own slip. '' joins whatever slip there is. */
+  station: string
 }
 
 export interface Settings {
@@ -118,6 +120,8 @@ export interface PaperLine {
   align: 'left' | 'center'
   size: 'normal' | 'tall' | 'big'
   bold: boolean
+  /** The paper is cut below this line, and another slip follows. */
+  cut?: true
 }
 
 /** What a slip of paper says. The printer bytes are made from it. */

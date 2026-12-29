@@ -1,0 +1,16 @@
+         Burgers
+        Order 12
+    Sat 14 Mar 2026  8:41 PM
+--------------------------------
+2 Zinger
+    480 each                 960
+1 Cold drink
+    120 each                 120
+1 Chips
+    200 each                 200
+--------------------------------
+Total   Rs 1,280
+--------------------------------
+          Bijli Burger
+          0300 0000000
+     Thank you, come again
