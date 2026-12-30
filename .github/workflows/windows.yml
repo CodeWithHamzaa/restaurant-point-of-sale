@@ -40,7 +40,9 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: The desktop app from its source
-        run: npx playwright test --project=desktop --no-deps
+        run: |
+          node node_modules/electron/install.js
+          npx playwright test --project=desktop
         env:
           COUNTER_ONLY: desktop
       - name: Install it and start the installed app
