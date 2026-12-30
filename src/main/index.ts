@@ -145,6 +145,19 @@ async function run(): Promise<void> {
   app.on('window-all-closed', () => app.quit())
 }
 
-// Two copies of the app would share one printer and one records file.
-if (smokeFile === '' && !app.requestSingleInstanceLock()) app.quit()
-else void app.whenReady().then(run)
+/**
+ * Two copies of the app would share one printer and one records file, so a second one only brings the first to the front.
+ * After a crash Windows counts the dead app as running for a moment. Asking a few times lets the cashier open it again at once.
+ */
+async function onlyCopy(): Promise<boolean> {
+  for (let i = 0; i < 12; i++) {
+    if (app.requestSingleInstanceLock()) return true
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+  return false
+}
+
+void app.whenReady().then(async () => {
+  if (smokeFile !== '' || (await onlyCopy())) await run()
+  else app.quit()
+})
