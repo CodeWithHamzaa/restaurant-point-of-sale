@@ -51,7 +51,8 @@ test('does not call an order unprinted when only a further copy failed', async (
   await expect(page.getByRole('region', { name: 'Order' })).toContainText('Next order')
   await page.keyboard.press('z')
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Order 1 saved')).toBeVisible()
+  // The sale is saved before its slip prints, so wait for the slip too before the printer goes off.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { prints: number }).prints)).toBe(1)
   await setPrinter(page, { ok: false, problem: 'offline' })
   await page.keyboard.press('/')
   await expect(page.getByRole('alert')).toContainText('Order 1 was not printed again.')

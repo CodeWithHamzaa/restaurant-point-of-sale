@@ -8,14 +8,22 @@ declare global {
   interface Window {
     printer: PrintResult
     menu?: MenuItem[]
+    /** How many slips the pretend printer has answered for. */
+    prints: number
   }
 }
 window.printer ??= { ok: true }
+window.prints = 0
 
 startApp(async () => {
   const store = await IndexedDbStore.open('test')
   for (const item of window.menu ?? []) await store.saveItem(item)
-  const service = new CounterService(store, { print: async () => window.printer })
+  const service = new CounterService(store, {
+    print: async () => {
+      window.prints++
+      return window.printer
+    },
+  })
   const later = () => Promise.reject(new Error('Backup comes with the desktop app.'))
   const desktop: DesktopApi = {
     listPrinters: async () => ['Counter Printer', 'Microsoft Print to PDF'],

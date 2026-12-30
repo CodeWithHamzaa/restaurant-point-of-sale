@@ -49,6 +49,21 @@ Choices made where SPEC.md is silent, with the reason. Newest at the bottom.
 - **koffi calls the Windows spooler directly.** It ships a ready Windows binary. A PowerShell helper starts slowly and antivirus tools distrust it.
 - **Windows accepts a job even when the printer is off.** So the app watches the job. If it does not leave the queue, the app removes it and says so. Otherwise it would come out later, next to the reprint, and be cooked twice.
 
+- **The printer runs in a process of its own.** A driver that hangs or crashes is stopped after 40 seconds, and the counter never waits for it.
+- **A slip that does not leave the Windows queue is taken back:** after 2.5 seconds of trouble that Windows reports, or 20 seconds in any case.
+
+## Records, backup and restore
+- **The records are in the Windows user's own app folder** and survive an uninstall and every update.
+- **The backup runs when the app opens, every hour, and when it closes.** All of a day goes to one file, so there is one file for each business day, and the newest 60 are kept. Each file is checked before it replaces the one before.
+- **When a backup fails, a red "No backup" mark shows beside Settings on every screen** until one works.
+- **A restore moves the present records aside** (`before-restore-...db`) and never deletes them. The printer and backup folder of the laptop stay as they are.
+- **When the records file is damaged, the app opens to "Restore a backup".**
+
+## Desktop app
+- **The installer is for one Windows user and needs no administrator.** It is not signed, because a certificate costs money, so Windows shows a warning the first time.
+- **The page runs in Chromium's sandbox** and can call only the named requests in `src/main/bridge.ts`.
+- **The installed app can test itself** with `--smoke-test=<file>`, on empty records of its own. GitHub does this after every build.
+
 ## Look
 The owner replaced the first design (green wall, awning, phone layout, receipt on screen) with a calmer one for laptops only.
 - **Grey floor, white buttons, one amber accent.** Amber means "this is it": the newest line, a waiting number, and Finish order. Red is only for errors. The colors of the food are the only other colors.

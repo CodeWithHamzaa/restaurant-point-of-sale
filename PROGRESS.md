@@ -3,9 +3,9 @@
 Read SPEC.md, then DECISIONS.md, then this file. **Start the next phase only when the owner asks.**
 
 ## Where it stands
-All four screens work in the browser with sample sales: `npm run dev:web`. Counter (F1), Orders (F2), Reports (F3) and Settings (F4). `npm run check` runs typecheck, lint, the logic tests and the browser tests (1366x768, 1920x1080, and a desktop test page with a pretend printer).
+All four screens work in the browser with sample sales (`npm run dev:web`) and as a desktop app (`npm run dev`). Counter (F1), Orders (F2), Reports (F3) and Settings (F4). `npm run check` runs typecheck, lint, the logic tests and the browser tests (1366x768, 1920x1080, a test page with a pretend printer, and the desktop app itself, which needs a screen: `xvfb-run -a npm run check`).
 
-There is no desktop app and no live website yet. The reviewer has checked phase 1 (order logic, storage and the counter screen) and phase 2 (receipt, cancelled orders, reports and settings). Its six findings are fixed and tested.
+`windows.yml` prints through the real Windows spooler, builds the installer, installs it and starts the installed app. There is no live website yet. The reviewer has checked phase 1 (order logic, storage and the counter screen) and phase 2 (receipt, cancelled orders, reports and settings). Its six findings are fixed and tested.
 
 ## Done
 - SPEC.md, the five agents, DECISIONS.md
@@ -20,19 +20,16 @@ There is no desktop app and no live website yet. The reviewer has checked phase 
   - Receipt bytes saved in `tests/golden` for both paper widths
   - Printer choice and test print show when `api.desktop` exists. Only the test page provides it so far
 
+- **Phase 3: Windows desktop app, receipt printer, backup and installer**
+  - `src/main`: window, `records.ts` (open, back up, restore), `backup.ts`, `printer/` (`spooler.ts` talks to winspool.drv through koffi, `worker.ts` is its own process, `filePrinter.ts` is for tests)
+  - `src/preload` and `src/desktop`: the only way from the screens to the records
+  - `tests/windows/spooler.test.ts`, `tests/e2e/desktop`, `tests/unit/backup.test.ts`
+  - Every push to main releases the version in `package.json` once
+
 ## Written but never run
-- `website.yml` and `windows.yml` start by hand only for now. Phase 3 and phase 4 give them back their automatic triggers. `windows.yml` needs `dist:win` and `vitest.windows.config.ts`, which do not exist yet
-- koffi is installed for phase 3 but not used yet
+- `website.yml` starts by hand only until phase 4
 
 ## Left
-- [ ] **Phase 3: Windows app**
-  - `src/main`, `src/preload`, `electron.vite.config.ts`, `electron-builder.yml` (name Tez Counter, per-user NSIS, file `Tez-Counter-Setup-<version>.exe`), icon
-  - Printing through koffi and winspool.drv, away from the main thread. Watch the job after writing. If it does not leave the queue, delete it and report the problem. v4 drivers need datatype XPS_PASS instead of RAW
-  - `COUNTER_PRINT_DIR` file printer for tests, never possible in the packaged app
-  - Daily backup, checked before it replaces a file, and restore, which copies the current data aside first
-  - `--smoke-test=<json path>` in the packaged app, `vitest.windows.config.ts` and `tests/windows/spooler.test.ts` (queue "Counter Test", port 9100)
-  - Settings: backup folder, back up now, last backup, restore (the `DesktopApi` type has the calls, the screen does not show them yet)
-  - The test that kills the app right after Enter
 - [ ] **Phase 4: live website, README, CLAUDE.md, final review of everything**
 
 ## Known unknowns

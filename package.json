@@ -1,7 +1,7 @@
 {
   "name": "tez-counter",
   "productName": "Tez Counter",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "description": "Offline point of sale for a busy fast food counter",
   "author": "Abdul Hameed",
   "private": true,
