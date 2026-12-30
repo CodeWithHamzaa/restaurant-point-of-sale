@@ -97,7 +97,7 @@ describe('the Windows printer queue', () => {
       const removed = promisify(execFile)('powershell', ['-NoProfile', '-Command', `Get-PrintJob -PrinterName '${QUEUE}' | Remove-PrintJob`])
       const result = await printing
       await removed
-      console.log('removed by hand:', result)
+      expect(result).toMatchObject({ ok: false, detail: 'The slip was removed from the Windows queue.' })
       expect(waitingJobs()).toBe(0)
     } finally {
       powershell(`${printer} | Invoke-CimMethod -MethodName Resume | Out-Null`)

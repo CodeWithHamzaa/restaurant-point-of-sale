@@ -4,7 +4,7 @@ import { limitFor } from './limits'
 import type { PrintProblem, PrintResult } from '../../core/types'
 
 const JOB = { ERROR: 0x2, DELETING: 0x4, PRINTING: 0x10, OFFLINE: 0x20, PAPER_OUT: 0x40, PRINTED: 0x80, DELETED: 0x100, BLOCKED: 0x200, USER: 0x400, COMPLETE: 0x1000 }
-const PRINTER = { ERROR: 0x2, JAM: 0x8, PAPER_OUT: 0x10, PAPER_PROBLEM: 0x40, OFFLINE: 0x80, NOT_AVAILABLE: 0x1000, USER: 0x100000, DOOR_OPEN: 0x400000 }
+const PRINTER = { PAUSED: 0x1, ERROR: 0x2, JAM: 0x8, PAPER_OUT: 0x10, PAPER_PROBLEM: 0x40, OFFLINE: 0x80, NOT_AVAILABLE: 0x1000, USER: 0x100000, DOOR_OPEN: 0x400000 }
 const WORK_OFFLINE = 0x400
 const DELETE_JOB = 5
 
@@ -101,17 +101,22 @@ export async function printBytes(printerName: string, bytes: Uint8Array, title: 
     const started = Date.now()
     let troubleSince: number | null = null
     let busyAt = started
+    let couldPrint = true
     for (;;) {
       const status = jobStatus(api, handle, job)
       if (status === null) {
         // Gone from the queue: the printer has it. Unless Windows no longer answers at all.
-        return printerStatus(api, handle) === null ? { ok: false, problem: 'failed', detail: 'Windows printing was stopped.' } : { ok: true }
+        if (printerStatus(api, handle) === null) return { ok: false, problem: 'failed', detail: 'Windows printing was stopped.' }
+        // It cannot have printed while the queue stood still, so somebody removed it.
+        return couldPrint ? { ok: true } : { ok: false, problem: 'failed', detail: 'The slip was removed from the Windows queue.' }
       }
       if (status & (JOB.PRINTED | JOB.COMPLETE)) return { ok: true }
       if (status & (JOB.DELETED | JOB.DELETING)) return { ok: false, problem: 'failed', detail: 'The slip was removed from the Windows queue.' }
 
       const now = Date.now()
-      const trouble = troubleIn(status, printerStatus(api, handle) ?? 0, printerAttributes(api, handle) ?? 0)
+      const state = printerStatus(api, handle) ?? 0
+      const trouble = troubleIn(status, state, printerAttributes(api, handle) ?? 0)
+      couldPrint = trouble === null && !(state & PRINTER.PAUSED)
       troubleSince = trouble ? (troubleSince ?? now) : null
       if (status & JOB.PRINTING) busyAt = now
       const stuck = (troubleSince !== null && now - troubleSince >= TROUBLE_MS) || now - busyAt >= IDLE_MS || now - started >= limit || (closingAt !== null && now - Math.max(closingAt, started) >= CLOSING_MS)
