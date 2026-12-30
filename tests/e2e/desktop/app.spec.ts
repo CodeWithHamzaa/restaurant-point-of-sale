@@ -25,6 +25,13 @@ const slip = (n: number) => readFileSync(join(slips, printed()[n] ?? ''), 'latin
 const type = async (page: Page, keys: string) => {
   for (const key of keys.split(' ')) await page.keyboard.press(key)
 }
+const alive = (pid: number) => {
+  try {
+    return process.kill(pid, 0)
+  } catch {
+    return false
+  }
+}
 const answerDialog = (path: string) => app?.evaluate(({ dialog }, chosen) => Object.assign(dialog, { showOpenDialog: async () => ({ canceled: false, filePaths: [chosen] }) }), path)
 
 test.beforeEach(() => {
@@ -54,11 +61,10 @@ test('keeps the sale when the app is killed right after Enter', async () => {
   await type(page, '3 b Enter')
   // An empty order is the promise that the sale is on the disk. The app dies the moment it is made.
   await expect(page.getByRole('region', { name: 'Order' })).toContainText('Next order')
-  const running = app?.process()
-  const gone = new Promise((resolve) => running?.once('exit', resolve))
-  running?.kill('SIGKILL')
-  // Only one copy may run, so the next one starts when this one is really gone.
-  await gone
+  // The app's own process, because on Windows Playwright may hold only the shell that started it.
+  const pid = (await app?.evaluate(() => process.pid)) ?? 0
+  process.kill(pid, 'SIGKILL')
+  await expect.poll(() => alive(pid)).toBe(false)
   page = await start()
   await expect(page.getByText('Last order 1')).toBeVisible()
   await type(page, 'F2')
