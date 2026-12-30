@@ -6,7 +6,7 @@ import type { Paper, PrintResult, Printer, Settings } from '../../core/types'
 import type { PrintAnswer, PrintOrder } from './worker'
 
 /** Longer than the worker's own limit. Past this, the driver itself hangs. */
-const HANGS_MS = 60_000
+const HANGS_MS = 40_000
 
 export class WindowsPrinter implements Printer {
   private worker: UtilityProcess | null = null

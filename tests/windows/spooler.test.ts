@@ -94,9 +94,15 @@ describe('the Windows printer queue', () => {
     const result = await printBytes(QUEUE, Buffer.from('late slip'), 'Order 1')
     console.log('dead printer', result, Date.now() - started, 'ms')
     expect(result.ok).toBe(false)
-    expect(waitingJobs()).toBe(0)
+    // Windows is still trying to connect, so it may keep the slip a little longer, marked for deletion.
+    console.log('left behind:', powershell(`Get-PrintJob -PrinterName '${QUEUE}' | ForEach-Object { $_.JobStatus }`))
     await switchOn()
-    await sleep(5_000)
+    for (let i = 0; i < 40 && waitingJobs() > 0; i++) await sleep(1_000)
+    expect(waitingJobs()).toBe(0)
+    await sleep(3_000)
+    // What matters: the slip never comes out later, next to its reprint.
     expect(slips).toEqual([])
+    expect(await printBytes(QUEUE, Buffer.from('reprint'), 'Order 1')).toEqual({ ok: true })
+    expect(await slipsArrive(1)).toBe(1)
   })
 })

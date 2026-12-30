@@ -11,8 +11,8 @@ const DELETE_JOB = 5
 const TROUBLE_MS = 2_500
 /** A job nobody works on by now will not print. */
 const IDLE_MS = 8_000
-/** Even a slow cable is done by now. */
-const LIMIT_MS = 45_000
+/** A slip takes a fraction of a second, and a few seconds on an old serial cable. */
+const LIMIT_MS = 20_000
 
 function load() {
   const winspool = koffi.load('winspool.drv')
