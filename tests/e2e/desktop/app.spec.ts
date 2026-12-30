@@ -54,7 +54,11 @@ test('keeps the sale when the app is killed right after Enter', async () => {
   await type(page, '3 b Enter')
   // An empty order is the promise that the sale is on the disk. The app dies the moment it is made.
   await expect(page.getByRole('region', { name: 'Order' })).toContainText('Next order')
-  app?.process().kill('SIGKILL')
+  const running = app?.process()
+  const gone = new Promise((resolve) => running?.once('exit', resolve))
+  running?.kill('SIGKILL')
+  // Only one copy may run, so the next one starts when this one is really gone.
+  await gone
   page = await start()
   await expect(page.getByText('Last order 1')).toBeVisible()
   await type(page, 'F2')
