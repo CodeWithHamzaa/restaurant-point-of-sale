@@ -33,6 +33,9 @@ export function App({ api, start, session }: { api: CounterApi; start: StartData
   const [settings, setSettings] = useState(start.settings)
   const [items, setItems] = useState(start.items)
   const [place, setPlace] = useState<Place>({ screen: 'counter', today: start.today })
+  // A backup that fails for weeks without a word is no backup, so Settings is marked until it works.
+  const [backupFails, setBackupFails] = useState(false)
+  useEffect(() => api.desktop?.onBackup((status) => setBackupFails(status.error !== null)), [api])
   const page = useRef<HTMLDivElement>(null)
   /** A settings change on its way to the store. False means it was refused. */
   const saving = useRef<Promise<boolean> | null>(null)
@@ -73,7 +76,7 @@ export function App({ api, start, session }: { api: CounterApi; start: StartData
   if (!onLaptop) return <main className="too-small">Open this on a laptop.</main>
   return (
     <div className="app">
-      <Header settings={settings} onWebsite={api.kind === 'web'} screen={place.screen} go={go} />
+      <Header settings={settings} onWebsite={api.kind === 'web'} screen={place.screen} go={go} backupFails={backupFails} />
       {place.screen === 'counter' ? (
         <CounterScreen session={session} items={items} />
       ) : (

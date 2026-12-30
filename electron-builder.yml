@@ -1,0 +1,36 @@
+appId: pk.tezcounter.app
+productName: Tez Counter
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  # The database library ships its sources and the binaries of every system.
+  - '!node_modules/better-sqlite3/{deps,src,binding.gyp}'
+  - '!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)'
+  - '!node_modules/koffi/{doc,src,vendor}'
+  - '!**/*.{md,map,ts}'
+asarUnpack:
+  - '**/*.node'
+# Both native libraries come ready for Windows.
+npmRebuild: false
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: build/icon.png
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  shortcutName: Tez Counter
+  # The sales must survive an uninstall and every update.
+  deleteAppDataOnUninstall: false
+  artifactName: Tez-Counter-Setup-${version}.${ext}
+publish: null

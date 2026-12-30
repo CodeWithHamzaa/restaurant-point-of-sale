@@ -732,6 +732,23 @@
   .field-pair .key {
     padding: 0 0.9em;
   }
+  .backup .key {
+    height: 2.4em;
+    padding: 0 0.95em;
+  }
+  .backup-do {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6em;
+    padding-top: 0.25em;
+  }
+  .backup-do .problem {
+    width: 100%;
+  }
+  .backup-folder {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
   .settings-reset {
     height: 2.5em;
     padding: 0 0.95em;

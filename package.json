@@ -6,13 +6,17 @@
   "author": "Abdul Hameed",
   "private": true,
   "type": "module",
+  "main": "out/main/index.js",
   "scripts": {
     "dev:web": "vite",
+    "dev": "electron-vite dev",
     "build:web": "vite build",
+    "build": "electron-vite build",
+    "dist:win": "npm run build && electron-builder --win --x64",
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "npm run build:web && playwright test",
+    "test:e2e": "npm run build:web && npm run build && playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e"
   },
   "dependencies": {
