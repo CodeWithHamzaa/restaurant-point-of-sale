@@ -9,7 +9,8 @@ files:
   # The database library ships its sources and the binaries of every system.
   - '!node_modules/better-sqlite3/{deps,src,binding.gyp}'
   - '!node_modules/better-sqlite3/prebuilds/!(win32-x64.node)'
-  - '!node_modules/koffi/{doc,src,vendor}'
+  - '!node_modules/koffi/{doc,vendor}'
+  - '!node_modules/koffi/**/*.{cc,hh,inc,S,asm}'
   - '!**/*.{md,map,ts}'
 asarUnpack:
   - '**/*.node'
