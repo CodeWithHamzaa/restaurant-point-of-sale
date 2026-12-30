@@ -1,4 +1,4 @@
-import { closeSync, copyFileSync, existsSync, fsyncSync, openSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { closeSync, copyFileSync, existsSync, fsyncSync, linkSync, openSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BackupStatus, RestoreCandidate } from '../core/types'
 import { UserError } from '../core/validate'
@@ -44,18 +44,48 @@ function inspect(path: string): Omit<RestoreCandidate, 'path'> {
   }
 }
 
-/** One file for each business day in the chosen folder. */
-export async function backUp(store: SqliteStore, folder: string, day: string): Promise<BackupStatus> {
+export interface BackupJob {
+  records: string
+  folder: string
+  day: string
+}
+
+/** True when the file there holds an order these records do not have, as on a new laptop with the stick of the old one. */
+function holdsOtherOrders(db: Database.Database, target: string): boolean {
+  try {
+    db.prepare('ATTACH ? AS old').run(target)
+    try {
+      return db.prepare('SELECT 1 FROM old.sales WHERE id NOT IN (SELECT id FROM main.sales) LIMIT 1').get() !== undefined
+    } finally {
+      db.exec('DETACH old')
+    }
+  } catch {
+    // Unreadable is no reason to throw it away.
+    return true
+  }
+}
+
+/** One file for each business day in the chosen folder. Has its own connection, so the counter goes on selling. */
+export function backUp({ records, folder, day }: BackupJob): BackupStatus {
   if (folder === '') return { lastBackupAt: null, lastFile: null, error: null }
   const target = join(folder, `tez-counter-${day}.db`)
   const part = `${target}.part`
   try {
     if (!existsSync(folder)) throw new UserError('The backup folder is gone. Plug in the USB stick, or choose another folder.')
     removeDatabase(part)
-    await store.db.backup(part)
-    // Checked before it takes the place of an older good one.
-    inspect(part)
-    flush(part)
+    const db = new Database(records, { fileMustExist: true })
+    try {
+      // One moment of the records, whatever is sold meanwhile.
+      db.prepare('VACUUM INTO ?').run(part)
+      // Checked before it takes the place of an older good one.
+      inspect(part)
+      flush(part)
+      if (existsSync(target) && holdsOtherOrders(db, target)) {
+        renameSync(target, join(folder, `tez-counter-${day}-kept-${Date.now()}.db`))
+      }
+    } finally {
+      db.close()
+    }
     renameSync(part, target)
     for (const old of backupsIn(folder).slice(0, -KEEP)) rmSync(join(folder, old), { force: true })
     return backupStatus(folder)
@@ -95,19 +125,22 @@ export function prepareRestore(path: string, copy: string): RestoreCandidate {
   }
 }
 
-/** Puts the checked copy in place of the records. The records are moved aside, never deleted. */
-export function swapIn(copy: string, records: string, aside: string): void {
-  // Whatever is still in the side files belongs to the records, so they move together.
-  const moved: [string, string][] = []
+/** Keeps a second name for the file, or a copy where the disk has no such names. */
+function keepAs(path: string, aside: string): void {
   try {
-    for (const end of ['', '-wal', '-shm']) {
-      if (!existsSync(records + end)) continue
-      renameSync(records + end, aside + end)
-      moved.push([records + end, aside + end])
-    }
-    renameSync(copy, records)
-  } catch (error) {
-    for (const [from, to] of moved) renameSync(to, from)
-    throw error
+    linkSync(path, aside)
+  } catch {
+    copyFileSync(path, aside)
   }
+}
+
+/**
+ * Puts the checked copy in place of the records, which are kept under another name.
+ * The last step replaces the file in one go, so a power cut leaves either the old records or the new ones, never none.
+ */
+export function swapIn(copy: string, records: string, aside: string): void {
+  // Whatever is still in the side files belongs to the records, so it is kept with them.
+  for (const end of ['', '-wal', '-shm']) if (existsSync(records + end)) keepAs(records + end, aside + end)
+  for (const end of ['-wal', '-shm']) rmSync(records + end, { force: true })
+  renameSync(copy, records)
 }

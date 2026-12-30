@@ -6,6 +6,15 @@ import type { BackupStatus, PrintEvent, Printer, RestoreCandidate, Settings } fr
 import { UserError } from '../core/validate'
 import { SqliteStore } from '../storage/sqliteStore'
 import { backUp, backupStatus, prepareRestore, swapIn } from './backup'
+import type { BackupJob } from './backup'
+
+/** SQLite's own words mean nothing at the counter. */
+export function plainError(error: unknown): Error {
+  if (error instanceof Database.SqliteError && /^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) {
+    return new UserError('The file with the records is damaged. Restore the newest backup.')
+  }
+  return error instanceof Error ? error : new Error(String(error))
+}
 
 /** The records file with the rules around it. A restore changes the file underneath, and everything else carries on. */
 export class Records {
@@ -15,9 +24,10 @@ export class Records {
 
   constructor(
     private readonly folder: string,
-    private readonly printer: Printer,
+    private readonly printer: Printer & { stop?(): void },
     private readonly onPrint: (event: PrintEvent) => void,
     private readonly onBackup: (status: BackupStatus) => void,
+    private readonly runBackup: (job: BackupJob) => Promise<BackupStatus> = async (job) => backUp(job),
   ) {
     mkdirSync(folder, { recursive: true })
   }
@@ -36,10 +46,7 @@ export class Records {
     try {
       return new SqliteStore(this.file)
     } catch (error) {
-      if (error instanceof Database.SqliteError && /^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) {
-        throw new UserError('The file with the records is damaged. Restore the newest backup.')
-      }
-      throw error
+      throw plainError(error)
     }
   }
 
@@ -59,7 +66,7 @@ export class Records {
     this.backingUp = this.backingUp.then(async () => {
       const { store, service } = this.opened
       const { backupFolder } = await store.getSettings()
-      const status = await backUp(store, backupFolder, await service.today())
+      const status = await this.runBackup({ records: this.file, folder: backupFolder, day: await service.today() })
       this.onBackup(status)
       return status
     })
@@ -85,7 +92,8 @@ export class Records {
     let here: Settings | null = null
     if (this.open) {
       await this.open.service.printsDone()
-      here = await this.open.store.getSettings()
+      // Damaged records may open and still have no readable settings. A backup must be able to replace them all the same.
+      here = await this.open.store.getSettings().catch(() => null)
       this.open.store.close()
       this.open = null
     }
@@ -103,6 +111,8 @@ export class Records {
 
   async close(): Promise<void> {
     if (!this.open) return
+    // A slip that cannot print now is taken back from Windows, or it would come out on another day.
+    this.printer.stop?.()
     await this.open.service.printsDone()
     await this.backingUp
     this.open.store.close()

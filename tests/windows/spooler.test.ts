@@ -1,10 +1,11 @@
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { printBytes } from '../../src/main/printer/spooler'
+import { printBytes, stopWaiting } from '../../src/main/printer/spooler'
 
 const QUEUE = 'Counter Test'
 const PORT = 9100
@@ -88,6 +89,23 @@ describe('the Windows printer queue', () => {
     expect(slips).toEqual([])
   })
 
+  it('does not call a slip printed that someone removed from the Windows queue', async () => {
+    powershell(`${printer} | Invoke-CimMethod -MethodName Pause | Out-Null`)
+    try {
+      const printing = printBytes(QUEUE, Buffer.from('removed slip'), 'Order 1')
+      await sleep(500)
+      const removed = promisify(execFile)('powershell', ['-NoProfile', '-Command', `Get-PrintJob -PrinterName '${QUEUE}' | Remove-PrintJob`])
+      const result = await printing
+      await removed
+      console.log('removed by hand:', result)
+      expect(waitingJobs()).toBe(0)
+    } finally {
+      powershell(`${printer} | Invoke-CimMethod -MethodName Resume | Out-Null`)
+    }
+    await sleep(1_000)
+    expect(slips).toEqual([])
+  })
+
   it('does the same when nothing answers at the other end of the cable', async () => {
     await switchOff()
     const started = Date.now()
@@ -104,5 +122,21 @@ describe('the Windows printer queue', () => {
     expect(slips).toEqual([])
     expect(await printBytes(QUEUE, Buffer.from('reprint'), 'Order 1')).toEqual({ ok: true })
     expect(await slipsArrive(1)).toBe(1)
+  })
+
+  // Last, because from here on every slip is hurried.
+  it('takes a stuck slip back quickly when the app closes', async () => {
+    powershell(`${printer} | Invoke-CimMethod -MethodName Pause | Out-Null`)
+    try {
+      stopWaiting()
+      const started = Date.now()
+      expect(await printBytes(QUEUE, Buffer.from('late slip'), 'Order 1')).toMatchObject({ ok: false })
+      expect(Date.now() - started).toBeLessThan(7_000)
+      expect(waitingJobs()).toBe(0)
+    } finally {
+      powershell(`${printer} | Invoke-CimMethod -MethodName Resume | Out-Null`)
+    }
+    await sleep(2_000)
+    expect(slips).toEqual([])
   })
 })

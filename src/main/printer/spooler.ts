@@ -1,5 +1,6 @@
 import koffi from 'koffi'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { limitFor } from './limits'
 import type { PrintProblem, PrintResult } from '../../core/types'
 
 const JOB = { ERROR: 0x2, DELETING: 0x4, PRINTING: 0x10, OFFLINE: 0x20, PAPER_OUT: 0x40, PRINTED: 0x80, DELETED: 0x100, BLOCKED: 0x200, USER: 0x400, COMPLETE: 0x1000 }
@@ -11,8 +12,13 @@ const DELETE_JOB = 5
 const TROUBLE_MS = 2_500
 /** A job nobody works on by now will not print. */
 const IDLE_MS = 8_000
-/** A slip takes a fraction of a second, and a few seconds on an old serial cable. */
-const LIMIT_MS = 20_000
+/** What a slip still gets when the app is closing. */
+const CLOSING_MS = 2_000
+
+let closingAt: number | null = null
+export function stopWaiting(): void {
+  closingAt ??= Date.now()
+}
 
 function load() {
   const winspool = koffi.load('winspool.drv')
@@ -46,6 +52,12 @@ const driverVersion = (api: ReturnType<typeof load>, handle: Handle) => ask((inf
 const printerStatus = (api: ReturnType<typeof load>, handle: Handle) => ask((info, size, needed) => api.getPrinter(handle, 6, info, size, needed), 0)
 const printerAttributes = (api: ReturnType<typeof load>, handle: Handle) => ask((info, size, needed) => api.getPrinter(handle, 5, info, size, needed), 16)
 const jobStatus = (api: ReturnType<typeof load>, handle: Handle, job: number) => ask((info, size, needed) => api.getJob(handle, job, 1, info, size, needed), 56)
+
+/** The port's name stands as text in PRINTER_INFO_5. */
+function isSerial(api: ReturnType<typeof load>, handle: Handle): boolean {
+  const info = Buffer.alloc(16_384)
+  return (api.getPrinter(handle, 5, info, info.length, [0]) as boolean) && /COM\d+:/.test(info.toString('utf16le'))
+}
 
 function troubleIn(job: number, printer: number, attributes: number): PrintProblem | null {
   if (job & JOB.PAPER_OUT || printer & (PRINTER.PAPER_OUT | PRINTER.PAPER_PROBLEM)) return 'paper-out'
@@ -85,21 +97,24 @@ export async function printBytes(printerName: string, bytes: Uint8Array, title: 
     const job = write(api, handle, bytes, title)
     if (job === 0) return { ok: false, problem: troubleIn(0, printerStatus(api, handle) ?? 0, printerAttributes(api, handle) ?? 0) ?? 'failed', detail: 'Windows did not take the slip.' }
 
+    const limit = limitFor(bytes.length, isSerial(api, handle))
     const started = Date.now()
     let troubleSince: number | null = null
     let busyAt = started
     for (;;) {
       const status = jobStatus(api, handle, job)
-      // Gone from the queue: the printer has it.
-      if (status === null) return { ok: true }
+      if (status === null) {
+        // Gone from the queue: the printer has it. Unless Windows no longer answers at all.
+        return printerStatus(api, handle) === null ? { ok: false, problem: 'failed', detail: 'Windows printing was stopped.' } : { ok: true }
+      }
       if (status & (JOB.PRINTED | JOB.COMPLETE)) return { ok: true }
-      if (status & JOB.DELETED) return { ok: false, problem: 'failed', detail: 'The slip was removed from the Windows queue.' }
+      if (status & (JOB.DELETED | JOB.DELETING)) return { ok: false, problem: 'failed', detail: 'The slip was removed from the Windows queue.' }
 
       const now = Date.now()
       const trouble = troubleIn(status, printerStatus(api, handle) ?? 0, printerAttributes(api, handle) ?? 0)
       troubleSince = trouble ? (troubleSince ?? now) : null
       if (status & JOB.PRINTING) busyAt = now
-      const stuck = (troubleSince !== null && now - troubleSince >= TROUBLE_MS) || now - busyAt >= IDLE_MS || now - started >= LIMIT_MS
+      const stuck = (troubleSince !== null && now - troubleSince >= TROUBLE_MS) || now - busyAt >= IDLE_MS || now - started >= limit || (closingAt !== null && now - Math.max(closingAt, started) >= CLOSING_MS)
       if (stuck) {
         api.setJob(handle, job, 0, null, DELETE_JOB)
         for (let i = 0; i < 30 && jobStatus(api, handle, job) !== null; i++) await sleep(100)

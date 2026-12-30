@@ -1,6 +1,8 @@
 import type { BrowserWindow } from 'electron'
 import { app } from 'electron'
-import { writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { PrintEvent } from '../core/types'
 import type { Records } from './records'
@@ -43,6 +45,13 @@ export async function smokeTest(window: BrowserWindow, records: Records, resultF
     ])
     result.print = print
     if (process.platform === 'win32' && (print.ok || print.problem !== 'not-found')) throw new Error('The printer connection does not work.')
+
+    const { settings: now } = await service.start()
+    const folder = mkdtempSync(join(tmpdir(), 'tez-smoke-backup-'))
+    await service.saveSettings({ ...now, backupFolder: folder })
+    const backup = await records.backUpNow()
+    result.backup = backup
+    if (backup.error !== null || records.checkRestore(join(folder, backup.lastFile ?? '')).sales !== 1) throw new Error('The backup does not work.')
     result.ok = true
   } catch (error) {
     result.ok = false

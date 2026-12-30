@@ -44,7 +44,7 @@ export function RestoreButton({ desktop }: { desktop: Pick<DesktopApi, 'chooseRe
               ? 'It has no orders in it.'
               : `It has ${found.sales} ${found.sales === 1 ? 'order' : 'orders'}, ${found.firstDay === found.lastDay ? `all of ${dayLabel(found.firstDay)}` : `from ${dayLabel(found.firstDay)} to ${dayLabel(found.lastDay)}`}.`}
           </p>
-          <p>It takes the place of the orders, items and settings on this laptop. Orders made after this backup are not in it. The present records are moved aside and kept.</p>
+          <p>It takes the place of the orders, items and settings on this laptop. Orders made after this backup are not in it. The present records are kept beside it.</p>
           <div className="dialog-do">
             <button type="button" className="key" autoFocus disabled={busy} onClick={() => setFound(null)}>
               Keep the present records

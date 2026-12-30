@@ -3,18 +3,20 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { Printer } from '../core/types'
+import { Worker } from 'node:worker_threads'
+import type { BackupStatus, Printer } from '../core/types'
 import { UserError } from '../core/validate'
+import type { BackupJob } from './backup'
 import { METHODS } from './bridge'
 import type { Answer, Method } from './bridge'
 import { FilePrinter } from './printer/filePrinter'
 import { WindowsPrinter } from './printer/windowsPrinter'
-import { Records } from './records'
+import { Records, plainError } from './records'
 import { smokeTest } from './smokeTest'
 
 const BACKUP_EVERY_MS = 60 * 60 * 1000
 /** Closing waits this long for the last slip and the last backup, and no longer. */
-const CLOSE_WAIT_MS = 10_000
+const CLOSE_WAIT_MS = 15_000
 
 const smokeFile = app.commandLine.getSwitchValue('smoke-test')
 // Tests of the app from its source may choose where it keeps its records. The installed app has one place.
@@ -30,7 +32,7 @@ const tell = (channel: 'print' | 'backup', data: unknown) => {
   if (window && !window.isDestroyed()) window.webContents.send(channel, data)
 }
 
-function choosePrinter(): Printer & { close?(): void } {
+function choosePrinter(): Printer & { stop?(): void; close?(): void } {
   const folder = app.isPackaged ? undefined : process.env.COUNTER_PRINT_DIR
   if (folder) return new FilePrinter(folder)
   if (process.platform === 'win32') return new WindowsPrinter()
@@ -65,6 +67,15 @@ function openWindow(): BrowserWindow {
   return opened
 }
 
+function backUpBeside(job: BackupJob): Promise<BackupStatus> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./backupWorker.js', import.meta.url), { workerData: job })
+    worker.once('message', resolve)
+    worker.once('error', reject)
+    worker.once('exit', () => reject(new Error('The backup stopped.')))
+  })
+}
+
 function answerCalls(records: Records): void {
   const desktop: Partial<Record<Method, (...args: never[]) => unknown>> = {
     listPrinters: async () => ((await window?.webContents.getPrintersAsync()) ?? []).map((printer) => printer.name),
@@ -93,7 +104,7 @@ function answerCalls(records: Records): void {
       return { value: await run.apply(service, args) }
     } catch (error) {
       if (!(error instanceof UserError)) console.error(method, error)
-      return { problem: error instanceof Error ? error.message : String(error) }
+      return { problem: plainError(error).message }
     }
   })
 }
@@ -109,6 +120,7 @@ async function run(): Promise<void> {
     printer,
     (event) => tell('print', event),
     (status) => tell('backup', status),
+    backUpBeside,
   )
   answerCalls(records)
   window = openWindow()
@@ -124,21 +136,31 @@ async function run(): Promise<void> {
   window.webContents.once('did-finish-load', backUp)
   setInterval(backUp, BACKUP_EVERY_MS)
 
-  app.on('second-instance', () => {
-    if (window?.isMinimized()) window.restore()
-    window?.focus()
-  })
   let closing = false
+  let openAgain = false
+  window.on('closed', () => (window = null))
+  app.on('second-instance', () => {
+    // Opened again while the last slip or backup is still being finished.
+    if (closing || !window) {
+      openAgain = true
+      return
+    }
+    if (window.isMinimized()) window.restore()
+    window.focus()
+  })
   app.on('before-quit', (event) => {
     if (closing) return
     closing = true
     event.preventDefault()
+    // First, because a slow backup must not use up the time to take back a slip that is stuck.
+    printer.stop?.()
     const last = records
       .backUpNow()
       .then(() => records.close())
       .catch((error: unknown) => console.error('closing', error))
     void Promise.race([last, new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT_MS))]).then(() => {
       printer.close?.()
+      if (openAgain) app.relaunch()
       app.exit(0)
     })
   })

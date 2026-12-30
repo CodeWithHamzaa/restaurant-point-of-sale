@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { BackupStatus } from '../../src/core/types'
+import { swapIn } from '../../src/main/backup'
 import { Records } from '../../src/main/records'
 
 const roll = { itemId: 'roll', name: 'Roll', price: 300, qty: 1 }
@@ -73,7 +74,42 @@ describe('daily backup', () => {
   })
 })
 
+describe('a stick that comes from another laptop', () => {
+  it('keeps the orders already on it, and gives them back', async () => {
+    await useFolder(records)
+    for (let i = 0; i < 5; i++) await sell(records)
+    const { lastFile } = await records.backUpNow()
+    await records.close()
+
+    // A new laptop with the same stick backs up at once, before anyone thinks of restoring.
+    const fresh = open('new laptop')
+    await useFolder(fresh)
+    expect((await fresh.backUpNow()).error).toBeNull()
+    await fresh.backUpNow()
+    const kept = files().filter((name) => name.includes('-kept-'))
+    expect(kept).toHaveLength(1)
+    expect(files()).toHaveLength(2)
+    expect(files()).toContain(lastFile)
+    const found = fresh.checkRestore(join(usb, kept[0] ?? ''))
+    expect(found.sales).toBe(5)
+    await fresh.restore(found.path)
+    expect((await fresh.service.start()).lastSale?.orderNo).toBe(5)
+    await fresh.close()
+  })
+})
+
 describe('restore', () => {
+  it('works when the records open but their settings cannot be read', async () => {
+    await useFolder(records)
+    await sell(records)
+    const { lastFile } = await records.backUpNow()
+    const store = (records as unknown as { open: { store: { getSettings(): Promise<unknown> } } }).open.store
+    store.getSettings = () => Promise.reject(new Error('database disk image is malformed'))
+    const found = records.checkRestore(join(usb, lastFile ?? ''))
+    await records.restore(found.path)
+    expect((await records.service.start()).lastSale?.orderNo).toBe(1)
+  })
+
   it('brings back every order, item and setting on another laptop', async () => {
     await useFolder(records, { restaurantName: 'Test Grill', printerName: 'Old printer' })
     const sales = [await sell(records), await sell(records, zinger)]
@@ -129,6 +165,19 @@ describe('restore', () => {
     await expect(records.restore(damaged)).rejects.toThrow('Choose the backup file again')
     expect((await records.service.listDay((await records.service.start()).today)).length).toBe(60)
     expect(readFileSync(good).equals(bytes)).toBe(true)
+  })
+
+  it('always leaves records in place, and never a moment without any', () => {
+    const [copy, file, aside] = ['copy', 'file', 'aside'].map((name) => join(place, name)) as [string, string, string]
+    writeFileSync(file, 'old')
+    writeFileSync(`${file}-wal`, 'old side')
+    writeFileSync(copy, 'new')
+    swapIn(copy, file, aside)
+    expect([file, aside, `${aside}-wal`].map((path) => readFileSync(path, 'utf8'))).toEqual(['new', 'old', 'old side'])
+    expect(existsSync(`${file}-wal`)).toBe(false)
+    // When the new file cannot take its place, the old records are still there.
+    expect(() => swapIn(join(place, 'missing'), file, join(place, 'aside again'))).toThrow()
+    expect(readFileSync(file, 'utf8')).toBe('new')
   })
 
   it('is the way out when the records themselves are damaged', async () => {
