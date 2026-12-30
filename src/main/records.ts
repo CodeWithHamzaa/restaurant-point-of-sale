@@ -1,3 +1,4 @@
+import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { CounterService } from '../core/service'
@@ -24,11 +25,22 @@ export class Records {
   /** Opens the file on first use. When that fails the next call tries again, so the reason reaches the screen each time. */
   private get opened() {
     if (this.open) return this.open
-    const store = new SqliteStore(this.file)
+    const store = this.openStore()
     const service = new CounterService(store, this.printer)
     service.onPrint(this.onPrint)
     this.open = { store, service }
     return this.open
+  }
+
+  private openStore(): SqliteStore {
+    try {
+      return new SqliteStore(this.file)
+    } catch (error) {
+      if (error instanceof Database.SqliteError && /^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) {
+        throw new UserError('The file with the records is damaged. Restore the newest backup.')
+      }
+      throw error
+    }
   }
 
   get service(): CounterService {

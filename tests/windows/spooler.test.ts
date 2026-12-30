@@ -22,7 +22,7 @@ async function switchOn() {
   server = createServer((socket) => {
     const parts: Buffer[] = []
     sockets.add(socket)
-    socket.on('data', (part) => parts.push(part))
+    socket.on('data', (part) => parts.push(Buffer.from(part as Uint8Array)))
     socket.on('error', () => undefined)
     socket.on('close', () => {
       sockets.delete(socket)

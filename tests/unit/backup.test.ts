@@ -138,7 +138,7 @@ describe('restore', () => {
     await records.close()
     writeFileSync(join(place, 'laptop', 'counter.db'), 'broken')
     records = open()
-    expect(() => records.service).toThrow()
+    expect(() => records.service).toThrow('Restore the newest backup')
     const found = records.checkRestore(join(usb, lastFile ?? ''))
     await records.restore(found.path)
     expect((await records.service.start()).lastSale?.orderNo).toBe(1)

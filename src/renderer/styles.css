@@ -552,6 +552,10 @@
     padding: 2rem;
     font-size: 1.3rem;
   }
+  .cannot-open .key {
+    height: 2.6em;
+    padding: 0 1em;
+  }
   .cannot-open h1 {
     font-size: 2.4rem;
     line-height: 1.1;

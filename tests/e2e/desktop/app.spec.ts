@@ -110,6 +110,7 @@ test('opens to a restore when the records are damaged', async () => {
   writeFileSync(join(place, 'data', 'records', 'counter.db'), 'this is no database')
   const page = await launch()
   await expect(page.getByRole('heading')).toHaveText('The counter could not open')
+  await expect(page.getByRole('alert')).toContainText('The file with the records is damaged.')
   await expect(page.getByRole('button', { name: 'Restore a backup' })).toBeVisible()
 })
 
