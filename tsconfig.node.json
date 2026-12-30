@@ -1,1 +1,1 @@
-{ "extends": "./tsconfig.base.json", "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node"] }, "include": ["src/main", "src/preload", "src/storage", "tests/unit", "tests/e2e/web", "tests/e2e/*.ts", "scripts", "*.config.ts"] }
+{ "extends": "./tsconfig.base.json", "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node"] }, "include": ["src/main", "src/preload", "src/storage", "tests/unit", "tests/e2e/web", "tests/e2e/desktop", "tests/windows", "tests/e2e/*.ts", "scripts", "*.config.ts"] }

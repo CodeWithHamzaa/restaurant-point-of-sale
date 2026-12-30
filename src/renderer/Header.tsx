@@ -26,10 +26,11 @@ interface HeaderProps {
   onWebsite: boolean
   screen: Screen
   go: (screen: Screen) => void
+  backupFails: boolean
 }
 
 /** The day is shown because a wrong laptop clock files sales under the wrong day. */
-export function Header({ settings, onWebsite, screen, go }: HeaderProps) {
+export function Header({ settings, onWebsite, screen, go, backupFails }: HeaderProps) {
   const now = useNow()
   return (
     <header className="top">
@@ -41,8 +42,9 @@ export function Header({ settings, onWebsite, screen, go }: HeaderProps) {
       {/* A click must not leave the focus here, where the next Enter would belong to this button and not to the order. */}
       <nav className="top-nav" aria-label="Screens" onMouseDown={(event) => event.preventDefault()}>
         {SCREENS.map((s) => (
-          <button key={s.screen} type="button" aria-current={s.screen === screen ? 'page' : undefined} aria-label={`${s.name}, ${s.key} key`} onClick={() => go(s.screen)}>
+          <button key={s.screen} type="button" aria-current={s.screen === screen ? 'page' : undefined} aria-label={`${s.name}, ${s.key} key${s.screen === 'settings' && backupFails ? ', the backup does not work' : ''}`} onClick={() => go(s.screen)}>
             {s.name} <kbd>{s.key}</kbd>
+            {s.screen === 'settings' && backupFails && <span className="top-mark">No backup</span>}
           </button>
         ))}
       </nav>

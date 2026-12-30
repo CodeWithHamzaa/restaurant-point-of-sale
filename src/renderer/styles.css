@@ -123,6 +123,14 @@
     border-width: 1.5px;
     vertical-align: 0.12em;
   }
+  .top-mark {
+    margin-left: 0.4em;
+    border-radius: 5px;
+    padding: 0.1em 0.45em;
+    background: var(--color-error);
+    color: #fff;
+    font-size: 0.78em;
+  }
   .top-time {
     flex: 1;
     text-align: right;
@@ -543,6 +551,10 @@
     max-width: 44rem;
     padding: 2rem;
     font-size: 1.3rem;
+  }
+  .cannot-open .key {
+    height: 2.6em;
+    padding: 0 1em;
   }
   .cannot-open h1 {
     font-size: 2.4rem;

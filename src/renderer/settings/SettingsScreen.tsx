@@ -6,10 +6,11 @@ import { Dialog } from '../Dialog'
 import { messageOf } from '../counter/session'
 import { WHAT_TO_DO } from '../printProblems'
 import { useData } from '../useData'
+import { Backup } from './Backup'
 import { ItemList } from './ItemList'
 import { PictureField } from './PictureField'
 
-type Field = 'restaurantName' | 'phone' | 'waitMinutes' | 'picture' | 'paperWidth' | 'printerName' | 'dayStartMinutes'
+type Field = 'restaurantName' | 'phone' | 'waitMinutes' | 'picture' | 'paperWidth' | 'printerName' | 'dayStartMinutes' | 'backupFolder'
 /** Per field: why it was not saved, or 'saved' for the one saved last. */
 type Answers = Partial<Record<Field, { problem: string } | 'saved'>>
 
@@ -195,6 +196,7 @@ export function SettingsScreen({ api, settings, items, onSettings, onItems, onSa
           </div>,
         )}
         {field('printerName', 'Receipt printer', <Printer api={api} settings={settings} save={(change, id) => void save(change, id)} />)}
+        {api.desktop && <Backup desktop={api.desktop} settings={settings} save={(backupFolder) => save({ backupFolder }, 'backupFolder')} />}
         {api.web && (
           <div className="field">
             <button type="button" className="key settings-reset" onClick={() => setAsking(true)}>

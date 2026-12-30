@@ -43,10 +43,16 @@ export class SqliteStore implements SalesStore {
 
   constructor(readonly path: string) {
     this.db = new Database(path)
-    this.db.pragma('journal_mode = WAL')
-    this.db.pragma('synchronous = FULL')
-    this.db.pragma('foreign_keys = ON')
-    this.migrate()
+    try {
+      this.db.pragma('journal_mode = WAL')
+      this.db.pragma('synchronous = FULL')
+      this.db.pragma('foreign_keys = ON')
+      this.migrate()
+    } catch (error) {
+      // Windows would keep a damaged file locked, and a backup could not take its place.
+      this.db.close()
+      throw error
+    }
   }
 
   private migrate(): void {

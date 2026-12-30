@@ -1,6 +1,8 @@
 name: Windows app
-# By hand only until phase 3, when it also runs on pull requests and pushes to main.
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,6 +39,12 @@ jobs:
         run: npm run dist:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: The desktop app from its source
+        run: |
+          node node_modules/electron/install.js
+          npx playwright test --project=desktop
+        env:
+          COUNTER_ONLY: desktop
       - name: Install it and start the installed app
         run: |
           $ErrorActionPreference = 'Stop'

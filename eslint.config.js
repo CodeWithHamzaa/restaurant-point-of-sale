@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 export default tseslint.config(
   { ignores: ['out', 'dist', 'dist-web', 'test-results', 'playwright-report'] },
   ...tseslint.configs.strict,
-  { files: ['src/renderer/**', 'src/web/**'], ...reactHooks.configs.flat.recommended },
+  { files: ['src/renderer/**', 'src/web/**', 'src/desktop/**'], ...reactHooks.configs.flat.recommended },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
